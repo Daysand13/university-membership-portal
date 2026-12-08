@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Linking } from "react-native";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -10,7 +9,7 @@ import { ReadingProvider } from "../src/a11y/reading";
 import { HeaderControls } from "../src/a11y/A11yControls";
 import { prepareNotifications } from "../src/push/register";
 import { destinationFor } from "../src/push/routes";
-import { SITE_URL } from "../src/config";
+import { webHref } from "../src/services/links";
 import { UpdateGate } from "../src/update/UpdateGate";
 import { GradientHeader } from "../src/ui/components";
 
@@ -76,11 +75,11 @@ function Navigation() {
 
   useEffect(() => {
     if (ready && auth.signedIn && pendingPath) {
-      // A screen the app has opens here; anything else — a call, a page the
-      // app doesn't carry — opens on the website rather than a dead screen.
+      // A screen the app has opens here; anything else - a call, a page the
+      // app has no screen of its own for - opens the website's page inside
+      // the app, signed in, rather than a dead screen.
       const destination = destinationFor(pendingPath);
-      if (destination.kind === "app") router.push(destination.route as never);
-      else void Linking.openURL(`${SITE_URL}${destination.path}`);
+      router.push((destination.kind === "app" ? destination.route : webHref(destination.path)) as never);
       setPendingPath(null);
     }
   }, [ready, auth.signedIn, pendingPath]);
@@ -122,6 +121,7 @@ function Navigation() {
           <Stack.Screen name="messages/index" options={{ title: "Messages" }} />
           <Stack.Screen name="messages/new" options={{ title: "Write to the executive" }} />
           <Stack.Screen name="messages/[id]" options={{ title: "Conversation" }} />
+          <Stack.Screen name="web" options={{ title: "ASSN" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={!auth.signedIn}>

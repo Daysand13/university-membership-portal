@@ -4,10 +4,10 @@
  * Notifications and emails name website paths. Some of those are screens
  * the app has; the rest are not, and sending the router to a path it has
  * no screen for shows a dead "page not found". So each path is either
- * turned into the app's own screen or opened on the website — never
- * dropped.
+ * turned into the app's own screen or opened as the website's page inside
+ * the app, signed in (app/web.tsx) - never dropped.
  *
- * Calls are always the website's: the meeting runs there.
+ * Calls are always the website's page: the meeting runs there.
  */
 
 export type Destination = { kind: "app"; route: string } | { kind: "web"; path: string };
@@ -30,13 +30,16 @@ export function destinationFor(path: string): Destination {
     return { kind: "app", route: "/announcements" };
   }
   if (/^\/membership\/dashboard\/dues\/?$/.test(clean)) return { kind: "app", route: "/dues" };
-  if (/^\/(?:membership\/dashboard|alumni)\/profile\/?$/.test(clean)) return { kind: "app", route: "/profile" };
+  // The app's profile screen is a student's; a graduate's is the website's page.
+  if (/^\/membership\/dashboard\/profile\/?$/.test(clean)) return { kind: "app", route: "/profile" };
   if (/^\/membership\/dashboard\/id-card\/?$/.test(clean)) return { kind: "app", route: "/id-card" };
   if (/^\/membership\/dashboard\/support(?:\/.*)?$/.test(clean)) return { kind: "app", route: "/support" };
   if (/^\/membership\/dashboard\/rights\/new\/?$/.test(clean)) return { kind: "app", route: "/barrier-reports/new" };
   if (/^\/membership\/dashboard\/rights(?:\/.*)?$/.test(clean)) return { kind: "app", route: "/barrier-reports" };
   if (/^\/(?:membership\/dashboard\/)?elections\/?$/.test(clean)) return { kind: "app", route: "/elections" };
   if (/^\/alumni\/opportunities\/?$/.test(clean)) return { kind: "app", route: "/opportunities" };
+  if (/^\/alumni\/directory\/?$/.test(clean)) return { kind: "app", route: "/directory" };
+  if (/^\/library\/?$/.test(clean)) return { kind: "app", route: "/library" };
   const thread = /^\/patrons\/dashboard\/messages\/([A-Za-z0-9_-]+)\/?$/.exec(clean);
   if (thread) return { kind: "app", route: `/messages/${thread[1]}` };
   if (/^\/patrons\/dashboard\/messages\/?$/.test(clean)) return { kind: "app", route: "/messages" };

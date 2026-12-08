@@ -2440,6 +2440,26 @@ enum AppAudience {
   PATRON
 }
 
+/// A one-time pass from the app into the website, signed in as the same
+/// person. The app asks for one when somebody opens a website page inside
+/// it; the page redeems it at /app-open within a minute, once, and gets an
+/// ordinary short-lived website session. Only the hash of the pass is kept.
+model AppWebHandoff {
+  id        String      @id @default(cuid())
+  tokenHash String      @unique
+  audience  AppAudience
+  subjectId String
+  deviceId  String
+  /// Where on the website it opens.
+  path      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([expiresAt])
+  @@map("app_web_handoffs")
+}
+
 /// A phone that somebody has signed into the ASSN app on.
 ///
 /// The website's own sessions are stateless tokens in a cookie: good enough

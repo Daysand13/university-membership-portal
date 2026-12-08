@@ -53,7 +53,8 @@ const useStyles = makeStyles((t) => ({
     gap: spacing.sm,
     ...t.shadow.card,
   },
-  cardPressed: { backgroundColor: t.colours.surfacePressed },
+  // A slight press-in as well as the shade: the tap is felt to land.
+  cardPressed: { backgroundColor: t.colours.surfacePressed, transform: [{ scale: 0.985 }] },
   button: {
     minHeight: 52,
     borderRadius: radius.pill,

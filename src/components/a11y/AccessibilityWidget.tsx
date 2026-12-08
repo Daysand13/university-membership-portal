@@ -33,6 +33,17 @@ function readRootAttribute(name: string): string | null {
 //
 // A page with neither (the sign-in screens) gets the round buttons pinned
 // to the top-right corner instead.
+/**
+ * A slot to put the buttons in - unless it is in the site's own header and
+ * the page is showing inside the ASSN app, which hides that header (its own
+ * bar takes its place). The buttons then float instead.
+ */
+function slot(id: string): HTMLElement | null {
+  const el = document.getElementById(id);
+  if (el && document.documentElement.hasAttribute("data-in-app") && el.closest("[data-site-chrome]")) return null;
+  return el;
+}
+
 const HEADER_SLOT_ID = "a11y-mobile-slot";
 const BAR_SLOT_ID = "a11y-desktop-slot";
 
@@ -114,8 +125,8 @@ export function AccessibilityWidget() {
     hydrated.current = true;
     // The slots live in server-rendered header markup that's already in the
     // DOM by the time this client component mounts.
-    setHeaderSlot(document.getElementById(HEADER_SLOT_ID));
-    setBarSlot(document.getElementById(BAR_SLOT_ID));
+    setHeaderSlot(slot(HEADER_SLOT_ID));
+    setBarSlot(slot(BAR_SLOT_ID));
   }, []);
 
   useEffect(() => {
@@ -191,8 +202,8 @@ export function AccessibilityWidget() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsReading(false);
     setDisplayOpen(false);
-    setHeaderSlot(document.getElementById(HEADER_SLOT_ID));
-    setBarSlot(document.getElementById(BAR_SLOT_ID));
+    setHeaderSlot(slot(HEADER_SLOT_ID));
+    setBarSlot(slot(BAR_SLOT_ID));
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }

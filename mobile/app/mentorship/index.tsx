@@ -1,4 +1,3 @@
-import { Linking } from "react-native";
 import { router } from "expo-router";
 import { useApi } from "../../src/data/useApi";
 import { useAuth } from "../../src/auth/AuthContext";
@@ -6,7 +5,7 @@ import type { MentorshipList } from "../../src/api/types";
 import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Body, Button, Card, Empty, Heading, Loading, Problem, Screen } from "../../src/ui/components";
 import { Text } from "../../src/ui/Text";
-import { SITE_URL } from "../../src/config";
+import { openWebPage } from "../../src/services/open";
 
 const when = new Intl.DateTimeFormat("en-GH", {
   weekday: "short",
@@ -73,15 +72,15 @@ export default function MentorshipListScreen() {
             title={student ? "No mentor yet" : "No students yet"}
             description={
               student
-                ? "Asking a graduate to mentor you is done on the website, where you can read about each of them."
+                ? "Ask a graduate to mentor you from Find a mentor, where you can read about each of them."
                 : "When a student asks you to mentor them, it appears here."
             }
           />
           {student && (
             <Button
-              label="Find a mentor on the website"
+              label="Find a mentor"
               variant="outline"
-              onPress={() => void Linking.openURL(`${SITE_URL}/membership/dashboard/mentorship`)}
+              onPress={() => openWebPage("/membership/dashboard/mentorship", "Find a mentor")}
             />
           )}
         </>

@@ -17,7 +17,7 @@ export async function Header() {
   const [socialLinks, settings] = await Promise.all([getActiveSocialLinks(), getSiteSettings()]);
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-line">
+    <header data-site-chrome className="sticky top-0 z-40 bg-white border-b border-line">
       {/* Utility bar */}
       <div className="hidden sm:block bg-primary-950 text-primary-100 text-xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between h-9">

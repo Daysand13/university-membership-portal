@@ -62,6 +62,28 @@ export interface Palette {
   danger: string;
   dangerBg: string;
 
+  /** The association's gold: a highlight behind a few words, never a page. */
+  gold: string;
+  onGold: string;
+
+  /**
+   * The colours of the feature tiles, one pair per family of services, so
+   * a grid of them reads at a glance. The icon on its tint is held to 3:1
+   * (an icon is not text, and always has its words beside it).
+   */
+  tileBlue: string;
+  tileBlueBg: string;
+  tileGreen: string;
+  tileGreenBg: string;
+  tilePurple: string;
+  tilePurpleBg: string;
+  tileOrange: string;
+  tileOrangeBg: string;
+  tileTeal: string;
+  tileTealBg: string;
+  tileRose: string;
+  tileRoseBg: string;
+
   /** Behind an icon, never behind words. */
   decoration: string;
   /** Behind a dialog. */
@@ -70,63 +92,91 @@ export interface Palette {
 }
 
 const light: Palette = {
-  background: "#EDF5FB",
+  background: "#F4F5FB",
   surface: "#FFFFFF",
-  surfacePressed: "#E3EEF7",
-  line: "#DAE7F1",
-  lineStrong: "#7D8FA3",
-  ink: "#16202B",
-  muted: "#53657A",
-  placeholder: "#6E8094",
-  heading: "#07547A",
-  accentText: "#0A6E9E",
-  button: "#0A6E9E",
-  buttonPressed: "#07547A",
+  surfacePressed: "#E9EBF7",
+  line: "#E0E3F0",
+  lineStrong: "#6E759E",
+  ink: "#12142E",
+  muted: "#4D5372",
+  placeholder: "#676E91",
+  heading: "#1C1E54",
+  accentText: "#2E3192",
+  button: "#24266B",
+  buttonPressed: "#14153D",
   onButton: "#FFFFFF",
-  headerFrom: "#07547A",
-  headerTo: "#0F7CB0",
+  headerFrom: "#14153D",
+  headerTo: "#2E3192",
   onHeader: "#FFFFFF",
-  tabBar: "#0E2E44",
-  tabActive: "#E8A33D",
-  tabInactive: "#9DB4C6",
+  tabBar: "#FFFFFF",
+  tabActive: "#24266B",
+  tabInactive: "#5A6083",
   success: "#0F7A50",
   successBg: "#E3F4EC",
   warning: "#8A5A00",
   warningBg: "#FBF0DC",
   danger: "#A81F16",
   dangerBg: "#FBE9E7",
-  decoration: "#5FB7E6",
-  overlay: "rgba(7, 32, 48, 0.6)",
+  gold: "#F2C14E",
+  onGold: "#14153D",
+  tileBlue: "#1D4ED8",
+  tileBlueBg: "#E6EDFF",
+  tileGreen: "#15803D",
+  tileGreenBg: "#E2F5E8",
+  tilePurple: "#6D28D9",
+  tilePurpleBg: "#F0E8FE",
+  tileOrange: "#C2410C",
+  tileOrangeBg: "#FFEDDF",
+  tileTeal: "#0F766E",
+  tileTealBg: "#DCF4F1",
+  tileRose: "#BE123C",
+  tileRoseBg: "#FFE6EC",
+  decoration: "#C9971F",
+  overlay: "rgba(20, 21, 61, 0.6)",
   white: "#FFFFFF",
 };
 
 const dark: Palette = {
-  background: "#0B1822",
-  surface: "#12232F",
-  surfacePressed: "#1A3242",
-  line: "#2A4253",
-  lineStrong: "#6C8BA0",
-  ink: "#E8F0F5",
-  muted: "#A9BCCB",
-  placeholder: "#8EA3B4",
-  heading: "#8ED0F2",
-  accentText: "#8ED0F2",
-  button: "#0A6E9E",
-  buttonPressed: "#07547A",
+  background: "#0D0E1D",
+  surface: "#17192F",
+  surfacePressed: "#23264A",
+  line: "#2D3058",
+  lineStrong: "#7D84B8",
+  ink: "#EEF0FA",
+  muted: "#B6BBDB",
+  placeholder: "#959BC4",
+  heading: "#C9CEF8",
+  accentText: "#B3B9F6",
+  button: "#3B3FA8",
+  buttonPressed: "#2E3192",
   onButton: "#FFFFFF",
-  headerFrom: "#07547A",
-  headerTo: "#0F7CB0",
+  headerFrom: "#14153D",
+  headerTo: "#2E3192",
   onHeader: "#FFFFFF",
-  tabBar: "#06121A",
-  tabActive: "#E8A33D",
-  tabInactive: "#9DB4C6",
+  tabBar: "#111227",
+  tabActive: "#F2C14E",
+  tabInactive: "#B0B6DA",
   success: "#6FD3A2",
   successBg: "#12352A",
   warning: "#F2C077",
   warningBg: "#3A2C10",
   danger: "#FF9A90",
   dangerBg: "#3D1714",
-  decoration: "#1F5E80",
+  gold: "#F2C14E",
+  onGold: "#14153D",
+  tileBlue: "#93B4FF",
+  tileBlueBg: "#1B2548",
+  tileGreen: "#7EDB9F",
+  tileGreenBg: "#15301F",
+  tilePurple: "#C6AAFF",
+  tilePurpleBg: "#2A1E48",
+  tileOrange: "#FFB07A",
+  tileOrangeBg: "#3A2416",
+  tileTeal: "#6EDCD0",
+  tileTealBg: "#12302D",
+  tileRose: "#FF9DB5",
+  tileRoseBg: "#3D1622",
+  decoration: "#6B5414",
   overlay: "rgba(0, 0, 0, 0.7)",
   white: "#FFFFFF",
 };
@@ -135,51 +185,64 @@ const dark: Palette = {
 const lightContrast: Palette = {
   ...light,
   background: "#FFFFFF",
-  surfacePressed: "#DCE8F2",
-  line: "#4B5B6B",
-  lineStrong: "#1F2A36",
+  surfacePressed: "#E2E4F3",
+  line: "#3B3F66",
+  lineStrong: "#14153D",
   ink: "#000000",
-  muted: "#1F2A36",
-  placeholder: "#4B5B6B",
-  heading: "#033B57",
-  accentText: "#033B57",
-  button: "#054564",
-  buttonPressed: "#032F45",
-  headerFrom: "#022E44",
-  headerTo: "#054564",
-  tabBar: "#03111A",
-  tabActive: "#FFC766",
-  tabInactive: "#E6EEF4",
+  muted: "#1D1F3A",
+  placeholder: "#3B3F66",
+  heading: "#14153D",
+  accentText: "#14153D",
+  button: "#14153D",
+  buttonPressed: "#0A0B24",
+  headerFrom: "#0A0B24",
+  headerTo: "#14153D",
+  tabBar: "#FFFFFF",
+  tabActive: "#0A0B24",
+  tabInactive: "#2B2E52",
   success: "#0A5A3A",
   warning: "#5C3C00",
   danger: "#7E140D",
+  onGold: "#000000",
+  tileBlue: "#1E3A8A",
+  tileGreen: "#14532D",
+  tilePurple: "#4C1D95",
+  tileOrange: "#7C2D12",
+  tileTeal: "#134E4A",
+  tileRose: "#881337",
 };
 
 const darkContrast: Palette = {
   ...dark,
   background: "#000000",
-  surface: "#0A0F14",
-  surfacePressed: "#16222C",
-  line: "#9FB3C4",
-  lineStrong: "#E6EEF4",
+  surface: "#0A0A14",
+  surfacePressed: "#1A1B33",
+  line: "#A6ABD6",
+  lineStrong: "#E8EAF8",
   ink: "#FFFFFF",
-  muted: "#E0E8EE",
-  placeholder: "#B8C7D3",
-  heading: "#A8DCF7",
-  accentText: "#A8DCF7",
-  button: "#054564",
-  buttonPressed: "#032F45",
-  headerFrom: "#022E44",
-  headerTo: "#054564",
+  muted: "#E3E5F5",
+  placeholder: "#BEC2E3",
+  heading: "#D9DCFF",
+  accentText: "#D9DCFF",
+  button: "#2E3192",
+  buttonPressed: "#24266B",
+  headerFrom: "#0A0B24",
+  headerTo: "#24266B",
   tabBar: "#000000",
-  tabActive: "#FFC766",
-  tabInactive: "#E6EEF4",
+  tabActive: "#FFD36B",
+  tabInactive: "#E8EAF8",
   success: "#8FE3B9",
   successBg: "#0F2A20",
   warning: "#FFD58A",
   warningBg: "#2E2208",
   danger: "#FFB3AB",
   dangerBg: "#2E100D",
+  tileBlue: "#B9CDFF",
+  tileGreen: "#A6EBC0",
+  tilePurple: "#DCCBFF",
+  tileOrange: "#FFCBA6",
+  tileTeal: "#A3EDE5",
+  tileRose: "#FFC2D1",
 };
 
 export const PALETTES = { light, dark, lightContrast, darkContrast } as const;
@@ -262,10 +325,10 @@ export function buildTheme(preferences: DisplayPreferences): Theme {
   // border does the work.
   const card = preferences.dark
     ? { elevation: 0, shadowOpacity: 0 }
-    : { shadowColor: "#0A3A56", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
+    : { shadowColor: "#14153D", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 };
   const raised = preferences.dark
     ? { elevation: 0, shadowOpacity: 0 }
-    : { shadowColor: "#07547A", shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 };
+    : { shadowColor: "#14153D", shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 };
 
   return {
     colours,

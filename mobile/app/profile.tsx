@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform } from "react-native";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { useApi } from "../src/data/useApi";
 import { useAuth } from "../src/auth/AuthContext";
 import { api, ApiError } from "../src/api/client";
@@ -8,7 +8,7 @@ import { makeStyles } from "../src/a11y/preferences";
 import { Body, Button, Card, Heading, Loading, Problem, Screen, SectionLabel } from "../src/ui/components";
 import { FormAlert, TextField } from "../src/ui/form";
 import { Text } from "../src/ui/Text";
-import { SITE_URL } from "../src/config";
+import { openWebPage } from "../src/services/open";
 
 /**
  * A student's own record, and the contact details they may change: the
@@ -52,7 +52,13 @@ export default function ProfileScreen() {
       <Screen scroll>
         <Heading>Your profile</Heading>
         <Body muted>Your profile is kept up to date on the association&apos;s website.</Body>
-        <Button label="Open my profile on the website" variant="outline" onPress={() => void Linking.openURL(`${SITE_URL}/login`)} />
+        <Button
+          label="Open my profile"
+          variant="outline"
+          onPress={() =>
+            openWebPage(identity?.audience === "PATRON" ? "/patrons/dashboard/account" : "/alumni/profile", "My profile")
+          }
+        />
       </Screen>
     );
   }

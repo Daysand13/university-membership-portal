@@ -16,11 +16,13 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 export async function createSessionToken(
   payload: Record<string, unknown>,
+  /** Shorter for a session the app opens on the website: see app-web-handoff-service. */
+  expiresInSeconds: number = SESSION_MAX_AGE_SECONDS,
 ): Promise<string> {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
+    .setExpirationTime(`${expiresInSeconds}s`)
     .sign(getSecretKey());
 }
 

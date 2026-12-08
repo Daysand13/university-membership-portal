@@ -47,6 +47,18 @@ const TEXT_PAIRS: Pair[] = [
   ["danger", "dangerBg", "a danger badge"],
   ["danger", "surface", "an error under a box"],
   ["ink", "surfacePressed", "text on a card while pressed"],
+  ["onGold", "gold", "words on the gold highlight"],
+];
+
+/** Icons on their tiles: not text, always beside their words, so 3:1. */
+const ICONS: Pair[] = [
+  ["tileBlue", "tileBlueBg", "a blue tile's icon"],
+  ["tileGreen", "tileGreenBg", "a green tile's icon"],
+  ["tilePurple", "tilePurpleBg", "a purple tile's icon"],
+  ["tileOrange", "tileOrangeBg", "an orange tile's icon"],
+  ["tileTeal", "tileTealBg", "a teal tile's icon"],
+  ["tileRose", "tileRoseBg", "a rose tile's icon"],
+  ["tabActive", "tabBar", "the chosen tab's icon"],
 ];
 
 const CONTROL_EDGES: Pair[] = [
@@ -62,6 +74,11 @@ for (const [name, palette] of Object.entries(PALETTES)) {
     for (const [fg, bg, what] of TEXT_PAIRS) {
       it(`${what} clears ${floor}:1`, () => {
         expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(floor);
+      });
+    }
+    for (const [fg, bg, what] of ICONS) {
+      it(`${what} clears 3:1`, () => {
+        expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(3);
       });
     }
     for (const [fg, bg, what] of CONTROL_EDGES) {

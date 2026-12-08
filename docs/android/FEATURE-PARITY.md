@@ -1,16 +1,24 @@
 # Website and app: what each can do
 
-Status as of 26 November 2026 (app 1.4.0, website at the same commit).
+Status as of 8 December 2026 (app 1.5.0, website at the same commit).
 
 The app and the website use one backend and one database. Every app screen
 calls `/api/v1/app/*`, and those routes call the same services the website's
 pages and forms call: the same checks, the same emails and the same rate
 limits. Nothing is copied, and nothing can drift out of step.
 
+From 1.5.0 nothing on the website is out of the app's reach. A feature the
+app has no screen of its own for opens **the website's own page inside the
+app, already signed in** (`mobile/app/web.tsx`; how the sign-in is carried
+across is in [API.md](API.md#the-website-inside-the-app)). The Services tab
+lists every one of them, and `mobile/tests/catalog.test.ts` fails if a page
+of a member's, graduate's or patron's portal is added to the website without
+a way to reach it from the app.
+
 **Key**
 
 - ✅ The app does it on its own screen.
-- 🌐 The app opens it on the website.
+- 📱 In the app, as the website's page, signed in.
 - — Not in the app.
 
 ## Account
@@ -20,41 +28,39 @@ limits. Nothing is copied, and nothing can drift out of step.
 | Join (student, graduate, patron) | ✅ | ✅ |
 | Sign in, including people with more than one portal | ✅ | ✅ |
 | Sign out, and sign out other phones | ✅ | ✅ |
-| Forgotten password | ✅ | ✅ The app sends the link; the new password is set on the website. **New.** |
-| Change password | ✅ | 🌐 |
-| View and edit profile | ✅ | ✅ Students view their record and edit their contact details; graduates and patrons edit on the website. **New in 1.3.0.** |
+| Forgotten password | ✅ | ✅ The app sends the link; the new password is set on the website. |
+| Change password | ✅ | 📱 **New in 1.5.0** (students: Change password; graduates: on their profile). Patrons have no change-password page on the website either: they use Forgotten password. |
+| View and edit profile | ✅ | ✅ Students. 📱 Graduates and patrons. |
 
 ## Students
 
 | | Website | App |
 | --- | --- | --- |
-| Dashboard | ✅ | ✅ |
-| Announcements | ✅ | ✅ |
-| News, events, library | ✅ | ✅ |
+| Dashboard | ✅ | ✅ Redesigned in 1.5.0. |
+| Announcements, news, events, library | ✅ | ✅ |
 | Dues: what is owed, what was paid | ✅ | ✅ |
-| Dues: paying | ✅ Paystack | 🌐 Kept to one payment path on purpose: one place for receipts and webhooks. |
-| Elections: what is on, candidates, results the commission releases | ✅ | ✅ |
+| Dues: paying, and receipts | ✅ Paystack | 📱 **New in 1.5.0.** Paystack opens inside the app; a receipt is saved through the phone's browser. |
+| Elections: what is on, candidates, results | ✅ | ✅ |
+| Elections: buying a nomination form and standing | ✅ | 📱 **New in 1.5.0.** |
 | Voting | At the ASSN Ballot terminal only | At the terminal only, by the association's decision |
-| Mentorship: mentors, conversation, sending messages | ✅ | ✅ **New** |
-| Mentorship: calls | ✅ | 🌐 Opens the call on the website; a phone notification says when someone is calling. **New.** |
-| Mentorship: booking a session | ✅ | ✅ **New in 1.3.0.** |
-| Mentorship: asking for a mentor | ✅ | 🌐 Where each graduate can be read about. |
-| ID card | ✅ | ✅ Both sides, its details as words for a screen reader, kept on the phone for use with no signal. **New in 1.3.0.** |
-| Support requests | ✅ | ✅ List, ask, withdraw. **New in 1.3.0.** |
-| Barrier reports | ✅ | ✅ List, report (with a photo, PDF or voice note), withdraw. **New in 1.3.0.** |
-| Academic records, letters, CV, study groups | ✅ | 🌐 |
-| Opportunity board | ✅ | ✅ **New in 1.4.0.** |
+| Mentorship: conversations, messages, booking sessions | ✅ | ✅ |
+| Mentorship: finding and asking a mentor | ✅ | 📱 **New in 1.5.0.** |
+| Mentorship: calls | ✅ | 📱 **New in 1.5.0**, in the app: the microphone and camera are asked for when the call starts. Sharing a screen needs the browser (the "open in browser" button on the call). |
+| ID card | ✅ | ✅ Kept on the phone for use with no signal. |
+| Support requests, barrier reports | ✅ | ✅ |
+| Opportunity board | ✅ | ✅ |
+| Academic records, letters, CV builder, study groups, members' events | ✅ | 📱 **New in 1.5.0.** A CV or letter is saved through the phone's browser. |
 
 ## Graduates
 
 | | Website | App |
 | --- | --- | --- |
-| Dashboard, announcements, events | ✅ | ✅ |
-| Alumni directory | ✅ | ✅ |
-| Mentorship: students, conversation, messages | ✅ | ✅ **New** |
-| Mentorship: calls | ✅ | 🌐 **New** |
-| Opportunity board: reading, posting an opening, following it through review | ✅ | ✅ **New in 1.4.0.** |
-| Career, CV, letters, further studies, giving, records | ✅ | 🌐 |
+| Dashboard | ✅ | ✅ Redesigned in 1.5.0. 📱 The website's alumni dashboard as well. |
+| Announcements, events, alumni directory | ✅ | ✅ |
+| Mentorship: students, conversations, messages | ✅ | ✅ |
+| Mentorship: requests from students; calls | ✅ | 📱 **New in 1.5.0.** |
+| Opportunity board | ✅ | ✅ |
+| Profile, career, CV, letters, further studies, giving, records, advocacy, alumni events | ✅ | 📱 **New in 1.5.0.** |
 
 ## Patrons
 
@@ -62,35 +68,42 @@ limits. Nothing is copied, and nothing can drift out of step.
 | --- | --- | --- |
 | Join, sign in | ✅ | ✅ |
 | News, events, announcements, library | ✅ | ✅ |
-| Messages with the executive: start, read, reply | ✅ | ✅ **New in 1.4.0.** |
-| Advocacy, documents, finances, membership | ✅ | 🌐 |
+| Messages with the executive | ✅ | ✅ |
+| Patron dashboard, account, advocacy, documents, finances, membership, patron events, search | ✅ | 📱 **New in 1.5.0.** |
+
+## Everyone
+
+| | Website | App |
+| --- | --- | --- |
+| About, contact, donate, allies, our patrons, assistive technology, tech tutorials, site search | ✅ | 📱 **New in 1.5.0.** |
+| Display settings (text size, high contrast, dark mode) and Read Aloud | ✅ | ✅ The website's pages inside the app follow the app's settings. |
 
 ## Administrators
 
-The admin dashboard is not in the app, and that is a recommendation, not an
-oversight:
+Executives reach the admin dashboard from Services → For the executive. It
+opens the website's admin sign-in inside the app, and **they sign in there
+with their own admin account**: being signed in to the app as a member does
+not make anybody an administrator. Every admin permission is still checked
+on the server, page by page.
 
-- Admin work is mostly long forms, tables and file uploads: reviewing
-  applications, recording payments, running elections.
-- The admin pages pass the responsive audit at phone and tablet sizes
-  (360px to 915px, portrait and landscape). An officer on a phone can use
-  them in the browser today.
-- Every admin permission is checked on the server, page by page. A second
-  admin surface would be a second place for a permission to be missed.
-
-If a mobile admin task proves common, for example approving a membership
-application, it can be added to the app as one screen behind the same
-capability check.
+The admin pages pass the responsive audit at phone and tablet sizes. Long
+tables and bulk work are still easier on a computer.
 
 ## How a notification finds its screen
 
-Notifications carry a website path. `src/push/routes.ts` turns each path
-into a screen the app has (news, events, mentorship, dues, announcements,
-elections), or opens it on the website. A notification never lands on a
-dead screen. Calls always open on the website, where the meeting runs.
+Notifications carry a website path. `mobile/src/push/routes.ts` turns each
+path into a screen the app has, or opens the website's page inside the app.
+A notification never lands on a dead screen.
 
-## Next
+## What the in-app website does with links
 
-Every member and graduate feature is in the app, or opens the website on
-purpose (paying dues, CVs and letters, asking for a mentor). Patrons'
-advocacy, documents and finances are the remaining website-only areas.
+`mobile/src/services/web-rules.ts`, tested in `mobile/tests/web-rules.test.ts`:
+
+- The association's pages load in place, with its own header and footer
+  hidden (the app has its own) and its accessibility buttons floating.
+- Its files (CV, letters, receipts, the ID card PDF) go to the phone's
+  browser through a fresh one-time pass, because a WebView cannot show a PDF.
+- Paystack, and a bank's card check during a payment, load in place.
+- Other sites, email addresses and phone numbers go to the phone.
+- Nothing stays signed in: the page is private (incognito), and its session
+  lasts two hours at most.

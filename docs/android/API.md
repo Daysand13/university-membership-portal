@@ -80,6 +80,7 @@ taken from the token. Suspending somebody takes effect at once.
 | `GET /devices` | Yes | Their signed-in phones |
 | `POST /devices` | Yes | Register the Firebase address and preferences |
 | `GET /version?build&sdk` | No | Whether to update — see below |
+| `POST /web-session` | Yes | A one-time link to a website page, signed in — see below |
 
 News and events are open without signing in on the server, exactly like the
 website's pages. The app itself shows them only once somebody has signed in,
@@ -151,6 +152,37 @@ report answers 409, and a graduate's token on a student route answers 403.
 | `GET /patron-messages`, `POST /patron-messages` | Patron | Their conversations and the contacts on offer; starting one (recipient must be from the list) |
 | `GET /patron-messages/{id}`, `POST /patron-messages/{id}` | Patron | Reading one (marks replies read) and replying |
 
+## The website inside the app
+
+For everything the app has no screen of its own for, it shows the website's
+page, signed in as the same person. The app never holds a website session;
+it asks for a one-time pass each time.
+
+| Method and path | Sign-in needed | What it does |
+|---|---|---|
+| `POST /web-session` with `{ "path": "/alumni/cv" }` | Anyone signed in | A link that opens that page signed in: `{ "url": "https://…/app-open?t=…", "path": "/alumni/cv" }`. 120 every ten minutes per phone. |
+| `GET /app-open?t=…` (on the website, not under `/api/v1/app`) | The pass | Spends the pass and starts an ordinary website session for that person, then redirects (303) to the path. |
+
+The pass:
+
+- 32 random bytes; only its SHA-256 is stored (`app_web_handoffs`).
+- Good for 60 seconds, and once. Redeeming is one atomic update, so two
+  requests with the same pass cannot both succeed.
+- Only for a path on this site (`/` and not `//`, no backslashes, no
+  spaces), and never `/app-open` or `/api/v1/app/web-session` themselves.
+- Refused (410, "This link has expired") if it is unknown, spent, out of
+  date, or the account has since been suspended or is no longer approved.
+
+The session it starts is the website's own cookie (`member_session`,
+`alumni_session` or `patron_session`), with no Max-Age, so it ends with the
+browser, and a token that expires after two hours whatever happens. The
+app's WebView is private (incognito), so the cookie goes when the screen
+closes. `Cache-Control: no-store` and `Referrer-Policy: no-referrer` keep the
+pass out of caches and other sites' logs.
+
+Admin pages are not reachable through a pass: an executive signs in to the
+admin dashboard with their own admin account, in the app or not.
+
 ## Notifications
 
 `POST /devices` with `{ "pushToken": "…", "preferences": { "news": true } }`,
@@ -209,8 +241,9 @@ replacing this one, and it is Android's, not ours.
 - **No voting.** Elections and published results can be read. No ballot is
   ever cast from a phone; ASSN Ballot's supervised terminal is the only way
   a vote is taken.
-- **No admin.** The admin pages are the website's, and they work on a phone
-  browser.
+- **No admin session from the app.** The admin pages are the website's. The
+  app can open the admin sign-in page, but an executive signs in there with
+  their own admin account; a member's app session never becomes an admin's.
 - **No secrets in the app.** No database credentials, no R2 keys, no Firebase
   server key, no signing key. Anything inside an APK should be assumed
   readable by anyone who wants to read it.

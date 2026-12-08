@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Image, Linking, View } from "react-native";
+import { Image, View } from "react-native";
 import { api, OfflineError } from "../src/api/client";
 import type { IdCardReply } from "../src/api/types";
 import { forgetSavedCard, readSavedCard, saveCard, type ReadyCard } from "../src/data/id-card-store";
@@ -7,7 +7,7 @@ import { useAuth } from "../src/auth/AuthContext";
 import { makeStyles } from "../src/a11y/preferences";
 import { Badge, Body, Button, Card, Empty, Heading, Loading, Problem, Screen, SectionLabel } from "../src/ui/components";
 import { Text } from "../src/ui/Text";
-import { SITE_URL } from "../src/config";
+import { openWebPage } from "../src/services/open";
 import { spacing } from "../src/theme";
 
 /**
@@ -97,7 +97,7 @@ export default function IdCardScreen() {
           </Text>
         </Card>
         {notice.status === "dues_unpaid" && (
-          <Button label="Pay dues on the website" onPress={() => void Linking.openURL(`${SITE_URL}/membership/dashboard/dues`)} />
+          <Button label="Pay dues" onPress={() => openWebPage("/membership/dashboard/dues", "Pay dues")} />
         )}
       </Screen>
     );

@@ -244,6 +244,12 @@
   background-color: #0f121a;
 }
 
+/* Inside the ASSN app, which marks the page before it draws: the app's own
+   bar replaces the site's header, and its tabs replace the footer. */
+html[data-in-app] [data-site-chrome] {
+  display: none !important;
+}
+
 /* The darker gold that small text needs on white is too dark on these
    backgrounds (3.6:1), so gold TEXT takes the light end of the scale here.
    Gold backgrounds are left alone. */

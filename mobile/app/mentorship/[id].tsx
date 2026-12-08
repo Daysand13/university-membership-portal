@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useApi } from "../../src/data/useApi";
 import { api, ApiError } from "../../src/api/client";
@@ -8,7 +8,7 @@ import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Body, Button, Card, Heading, Loading, Problem, Screen, SectionLabel } from "../../src/ui/components";
 import { DateField, FormAlert, SelectField, TextField } from "../../src/ui/form";
 import { Text } from "../../src/ui/Text";
-import { SITE_URL } from "../../src/config";
+import { openWebPage } from "../../src/services/open";
 import { spacing } from "../../src/theme";
 
 const when = new Intl.DateTimeFormat("en-GH", {
@@ -145,8 +145,8 @@ export default function MentorshipScreen() {
               )}
               <Button
                 label={data.otherIsInCall ? "Join the call" : `Call ${firstName}`}
-                accessibilityHint="Opens the call on the association's website, in your browser."
-                onPress={() => void Linking.openURL(`${SITE_URL}${data.callPath}`)}
+                accessibilityHint="Opens the call here in the app."
+                onPress={() => openWebPage(data.callPath, "Call")}
               />
             </View>
           </Card>
