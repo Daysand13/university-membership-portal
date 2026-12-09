@@ -122,6 +122,7 @@ function Navigation() {
           <Stack.Screen name="messages/new" options={{ title: "Write to the executive" }} />
           <Stack.Screen name="messages/[id]" options={{ title: "Conversation" }} />
           <Stack.Screen name="web" options={{ title: "ASSN" }} />
+          <Stack.Screen name="executive" options={{ title: "Our executive" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={!auth.signedIn}>

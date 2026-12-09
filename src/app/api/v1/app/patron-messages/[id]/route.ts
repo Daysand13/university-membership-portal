@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { getActiveTeamMembers } from "@/lib/services/content-service";
 import { appError, appFieldErrors, appJson, requireAppAudience } from "@/lib/api/app-request";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { threadReplySchema } from "@/lib/validations/patron-portal";
@@ -20,10 +21,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const thread = await openThreadForPatron(auth.actor.patron.id, id);
   if (!thread) return appError("That conversation couldn't be found.", 404, "not_found");
+  const team = await getActiveTeamMembers("LEADERSHIP");
+  const holder = team.find((t) => t.position.trim().toLowerCase() === thread.addressedTo.trim().toLowerCase());
   return appJson({
     id: thread.id,
     subject: thread.subject,
     addressedTo: thread.addressedTo,
+    // The person in the office it was addressed to, if one is listed.
+    executive: holder ? { name: holder.name, position: holder.position, photoUrl: holder.photoUrl } : null,
     status: thread.status,
     messages: thread.messages.map((m) => ({
       id: m.id,

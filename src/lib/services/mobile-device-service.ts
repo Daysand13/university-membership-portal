@@ -40,8 +40,10 @@ export async function startAppSession(params: {
   audience: AppAudience;
   subjectId: string;
   device?: DeviceDescription;
+  /** Every portal the password proved, for switching later without it (app-portal-service). */
+  linked?: { audience: AppAudience; id: string }[];
 }): Promise<AppSession> {
-  const { audience, subjectId, device } = params;
+  const { audience, subjectId, device, linked } = params;
   const refresh = mintRefreshToken();
 
   const row = await db.mobileDevice.create({
@@ -53,6 +55,7 @@ export async function startAppSession(params: {
       deviceName: device?.deviceName ?? null,
       appVersion: device?.appVersion ?? null,
       androidSdk: device?.androidSdk ?? null,
+      ...(linked && linked.length > 0 ? { linkedIdentities: linked.map((l) => ({ audience: l.audience, id: l.id })) } : {}),
     },
   });
 

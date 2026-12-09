@@ -4,6 +4,8 @@ import { makeStyles } from "../src/a11y/preferences";
 import { Badge, Card, Empty, Heading, Loading, Problem, Screen } from "../src/ui/components";
 import { Text } from "../src/ui/Text";
 import { spacing } from "../src/theme";
+import { View } from "react-native";
+import { Avatar } from "../src/ui/kit";
 
 const dateFormat = new Intl.DateTimeFormat("en-GH", {
   weekday: "long",
@@ -26,6 +28,8 @@ const dateFormat = new Intl.DateTimeFormat("en-GH", {
 const useStyles = makeStyles((t) => ({
   body: { fontSize: t.type.body, color: t.colours.ink, lineHeight: t.type.body * 1.6 },
   name: { fontSize: t.type.subheading, fontWeight: "700", color: t.colours.heading },
+  candidate: { flexDirection: "row", gap: spacing.md, alignItems: "center" },
+  candidateText: { flex: 1, gap: 2 },
   position: { fontSize: t.type.body, color: t.colours.muted },
   muted: { fontSize: t.type.small, color: t.colours.muted, lineHeight: t.type.small * 1.5 },
   notice: { fontSize: t.type.small, color: t.colours.ink, lineHeight: t.type.small * 1.5, marginTop: spacing.xs },
@@ -83,8 +87,13 @@ export default function ElectionsScreen() {
       ) : (
         election.candidates.map((candidate) => (
           <Card key={candidate.id}>
-            <Text style={styles.name}>{candidate.name}</Text>
-            <Text style={styles.position}>{candidate.position}</Text>
+            <View style={styles.candidate}>
+              <Avatar name={candidate.name} photoUrl={candidate.photoUrl} size={72} />
+              <View style={styles.candidateText}>
+                <Text style={styles.name}>{candidate.name}</Text>
+                <Text style={styles.position}>{candidate.position}</Text>
+              </View>
+            </View>
             {candidate.manifesto && <Text style={styles.body}>{candidate.manifesto}</Text>}
           </Card>
         ))

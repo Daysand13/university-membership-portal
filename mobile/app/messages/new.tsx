@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { router } from "expo-router";
 import { useApi } from "../../src/data/useApi";
 import { api, ApiError } from "../../src/api/client";
 import type { PatronThreads } from "../../src/api/types";
 import { Button, Heading, Loading, Problem, Screen } from "../../src/ui/components";
 import { FormAlert, SelectField, TextField } from "../../src/ui/form";
+import { Avatar, ListRow, StatusPill } from "../../src/ui/kit";
+import { Text } from "../../src/ui/Text";
+import { spacing } from "../../src/theme";
 
 /** A patron starting a conversation with the executive, or one officer on it. */
 export default function NewPatronMessageScreen() {
@@ -51,6 +54,26 @@ export default function NewPatronMessageScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen scroll>
         <Heading>Write to the executive</Heading>
+        {(data.executives ?? []).length > 0 && (
+          <>
+            <Text style={{ fontWeight: "700" }} accessibilityRole="header">
+              Your executive
+            </Text>
+            <View style={{ gap: spacing.sm }}>
+              {(data.executives ?? []).map((person) => (
+                <ListRow
+                  key={`${person.position}-${person.name}`}
+                  leading={<Avatar name={person.name} photoUrl={person.photoUrl} size={48} />}
+                  title={person.name}
+                  subtitle={person.position}
+                  onPress={data.contacts.includes(person.position) ? () => setTo(person.position) : undefined}
+                  trailing={to === person.position ? <StatusPill label="Chosen" tone="good" icon="checkmark-circle" /> : undefined}
+                  accessibilityHint={data.contacts.includes(person.position) ? "Writes to this office" : undefined}
+                />
+              ))}
+            </View>
+          </>
+        )}
         <SelectField label="To" value={to} options={data.contacts} onChange={setTo} required error={fieldErrors.addressedTo} />
         <TextField label="Subject" value={subject} onChange={setSubject} required maxLength={150} error={fieldErrors.subject} />
         <TextField label="Your message" value={body} onChange={setBody} multiline required maxLength={5000} error={fieldErrors.body} />

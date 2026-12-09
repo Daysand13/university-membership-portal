@@ -157,7 +157,11 @@ export async function signInFromApp(params: {
   if (audience) {
     const chosen = identities.find((identity) => identity.audience === audience);
     if (!chosen) return { ok: false, error: "You don't have access to that portal." };
-    return { ok: true, session: await startAppSession({ audience, subjectId: chosen.id, device }), identity: chosen };
+    return {
+      ok: true,
+      session: await startAppSession({ audience, subjectId: chosen.id, device, linked: identities }),
+      identity: chosen,
+    };
   }
 
   if (identities.length > 1) return { ok: true, chooseFrom: identities };
@@ -165,7 +169,7 @@ export async function signInFromApp(params: {
   const only = identities[0];
   return {
     ok: true,
-    session: await startAppSession({ audience: only.audience, subjectId: only.id, device }),
+    session: await startAppSession({ audience: only.audience, subjectId: only.id, device, linked: identities }),
     identity: only,
   };
 }

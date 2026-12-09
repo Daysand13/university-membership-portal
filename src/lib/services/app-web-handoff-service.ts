@@ -81,5 +81,5 @@ export async function redeemHandoff(token: unknown, now: Date = new Date()) {
     data: { usedAt: now },
   });
   if (claimed.count !== 1) return null;
-  return db.appWebHandoff.findUnique({ where: { tokenHash }, select: { audience: true, subjectId: true, path: true } });
+  return db.appWebHandoff.findUnique({ where: { tokenHash }, select: { audience: true, subjectId: true, deviceId: true, path: true } });
 }

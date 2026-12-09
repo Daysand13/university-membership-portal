@@ -81,6 +81,8 @@ taken from the token. Suspending somebody takes effect at once.
 | `POST /devices` | Yes | Register the Firebase address and preferences |
 | `GET /version?build&sdk` | No | Whether to update — see below |
 | `POST /web-session` | Yes | A one-time link to a website page, signed in — see below |
+| `POST /auth/switch` | Yes | Move to another of the person's portals without a password — see below |
+| `GET /team` | No | The executive and patrons, with photos, as on the About page |
 
 News and events are open without signing in on the server, exactly like the
 website's pages. The app itself shows them only once somebody has signed in,
@@ -173,15 +175,53 @@ The pass:
 - Refused (410, "This link has expired") if it is unknown, spent, out of
   date, or the account has since been suspended or is no longer approved.
 
-The session it starts is the website's own cookie (`member_session`,
-`alumni_session` or `patron_session`), with no Max-Age, so it ends with the
-browser, and a token that expires after two hours whatever happens. The
+The session it starts is the website's own cookies, for **every portal the
+phone may switch to** (`member_session`, `alumni_session`, `patron_session`)
+and the person's unified account (`user_session`) where they have one. A
+student who is also a graduate can go from a student page to an alumni page,
+or to the website's own portal switcher, without being asked to sign in.
+Each cookie has no Max-Age, so it ends with the browser, and a token that
+expires after two hours whatever happens. The
 app's WebView is private (incognito), so the cookie goes when the screen
 closes. `Cache-Control: no-store` and `Referrer-Policy: no-referrer` keep the
 pass out of caches and other sites' logs.
 
 Admin pages are not reachable through a pass: an executive signs in to the
 admin dashboard with their own admin account, in the app or not.
+
+## More than one portal
+
+Somebody can be a student and a graduate at once, and the same email and
+password can open a patron's record too. They prove the password once, at
+sign-in; what it proved is kept on the phone's sign-in
+(`mobile_devices.linkedIdentities`). A student and a graduate record of the
+same account (`userId`) count as proved together, as on the website, so a
+phone signed in before 1.6.0 can switch between them as well.
+
+`GET /me` lists them as `portals` (audience, label, name, photo), the
+current one included. `POST /auth/switch` with `{ "audience": "ALUMNI" }`
+moves the phone's sign-in there and answers with the new `identity` and an
+`accessToken`. The phone keeps its refresh token, which now refreshes into
+the new portal; it isn't rotated, because a refresh already on its way would
+then look like a stolen token. An access token from before the switch is
+answered as `session_expired`, so the app quietly refreshes it.
+
+Refused (403) for a portal nobody proved, or a record since suspended or no
+longer approved. 30 switches every ten minutes per phone.
+
+## Photos
+
+Every person the app shows comes with their photo where they have one
+(public R2 links), and the app falls back to initials:
+
+- `GET /me`: the person's own (students and graduates; patrons have none).
+- Mentorship: `otherPhotoUrl` on the list and on a conversation.
+- `GET /alumni` (the directory) and `GET /elections` (candidates): `photoUrl`.
+- `GET /opportunities`: `postedByPhotoUrl`.
+- `GET /patron-messages`: `executives` (who holds each office, with photos);
+  a conversation: `executive`, the person in the office it was addressed to.
+  Replies still come from the executive as a team.
+- `GET /team`: the executive and patrons, as on the About page.
 
 ## Notifications
 

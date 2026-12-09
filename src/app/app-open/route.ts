@@ -4,7 +4,9 @@ import { createSessionToken } from "@/lib/auth/session";
 import { MEMBER_SESSION_COOKIE } from "@/lib/auth/member";
 import { ALUMNI_SESSION_COOKIE } from "@/lib/auth/alumni";
 import { PATRON_SESSION_COOKIE } from "@/lib/auth/patron";
+import { USER_SESSION_COOKIE } from "@/lib/auth/user";
 import { IN_APP_SESSION_SECONDS, redeemHandoff } from "@/lib/services/app-web-handoff-service";
+import { portalsForDevice, type Portal } from "@/lib/services/app-portal-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +14,12 @@ export const dynamic = "force-dynamic";
 /**
  * Where a page the app opens begins: spends the one-time pass, starts a
  * website session for the same person, and goes on to the page.
+ *
+ * Signed in to every portal the phone may switch to, not only the one it
+ * is in, and to the person's unified account where they have one: a
+ * student who is also a graduate can go from a student page to an alumni
+ * page, or to the website's own portal switcher, without being asked to
+ * sign in. Never to the admin pages: those need the admin's own sign-in.
  *
  * The cookie it sets has no lifetime of its own, so it ends with the app's
  * page; the session inside it ends after two hours regardless. The pass is
@@ -42,15 +50,30 @@ export async function GET(request: NextRequest) {
   const pass = await redeemHandoff(request.nextUrl.searchParams.get("t"));
   if (!pass || !(await stillActive(pass.audience, pass.subjectId))) return expired();
 
-  const token = await createSessionToken({ sub: pass.subjectId, type: TYPE[pass.audience] }, IN_APP_SESSION_SECONDS);
-  const response = NextResponse.redirect(new URL(pass.path, request.nextUrl.origin), 303);
-  response.cookies.set(COOKIE[pass.audience], token, {
+  // The phone's other portals, each still active. The one the pass names
+  // is always included, even if the phone has since switched away from it.
+  const device = await db.mobileDevice.findUnique({ where: { id: pass.deviceId } });
+  const others: Portal[] = device && !device.revokedAt ? await portalsForDevice(device) : [];
+  const sessions = new Map<string, { audience: keyof typeof COOKIE; id: string }>([
+    [pass.audience, { audience: pass.audience, id: pass.subjectId }],
+  ]);
+  for (const portal of others) if (!sessions.has(portal.audience)) sessions.set(portal.audience, portal);
+  const userId = others.find((p) => p.userId)?.userId ?? null;
+
+  const cookie = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     // No maxAge: gone when the app's page closes.
-  });
+  };
+  const response = NextResponse.redirect(new URL(pass.path, request.nextUrl.origin), 303);
+  for (const { audience, id } of sessions.values()) {
+    response.cookies.set(COOKIE[audience], await createSessionToken({ sub: id, type: TYPE[audience] }, IN_APP_SESSION_SECONDS), cookie);
+  }
+  if (userId) {
+    response.cookies.set(USER_SESSION_COOKIE, await createSessionToken({ sub: userId, type: "user" }, IN_APP_SESSION_SECONDS), cookie);
+  }
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;

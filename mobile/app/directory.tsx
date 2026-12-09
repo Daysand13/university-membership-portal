@@ -7,6 +7,7 @@ import { Badge, Card, Empty, Loading, Problem, Screen } from "../src/ui/componen
 import { TextField } from "../src/ui/form";
 import { Text } from "../src/ui/Text";
 import { spacing } from "../src/theme";
+import { Avatar } from "../src/ui/kit";
 
 /**
  * Graduates who chose to be listed.
@@ -21,6 +22,8 @@ const useStyles = makeStyles((t) => ({
   searchBox: { padding: spacing.lg, paddingBottom: 0 },
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
   name: { fontSize: t.type.subheading, fontWeight: "700", color: t.colours.heading },
+  person: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  personText: { flex: 1, gap: spacing.xs },
   role: { fontSize: t.type.body, color: t.colours.ink },
   muted: { fontSize: t.type.small, color: t.colours.muted, lineHeight: t.type.small * 1.5 },
 }));
@@ -59,17 +62,22 @@ export default function DirectoryScreen() {
           ListEmptyComponent={<Empty title="Nobody matches that" />}
           renderItem={({ item }) => (
             <Card>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.muted}>
-                {item.programme} · Class of {item.graduationYear}
-              </Text>
-              {(item.currentPosition || item.profession) && (
-                <Text style={styles.role}>
-                  {[item.currentPosition ?? item.profession, item.currentOrganization].filter(Boolean).join(" at ")}
-                </Text>
-              )}
-              {item.location && <Text style={styles.muted}>{item.location}</Text>}
-              {item.willingToMentor && <Badge label="Open to mentoring" tone="good" />}
+              <View style={styles.person}>
+                <Avatar name={item.name} photoUrl={item.photoUrl} size={64} />
+                <View style={styles.personText}>
+                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={styles.muted}>
+                    {item.programme} · Class of {item.graduationYear}
+                  </Text>
+                  {(item.currentPosition || item.profession) && (
+                    <Text style={styles.role}>
+                      {[item.currentPosition ?? item.profession, item.currentOrganization].filter(Boolean).join(" at ")}
+                    </Text>
+                  )}
+                  {item.location && <Text style={styles.muted}>{item.location}</Text>}
+                  {item.willingToMentor && <Badge label="Open to mentoring" tone="good" />}
+                </View>
+              </View>
             </Card>
           )}
         />

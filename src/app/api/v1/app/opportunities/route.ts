@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { db } from "@/lib/db";
 import { appError, appFieldErrors, appJson, requireAppActor, requireAppAudience } from "@/lib/api/app-request";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { opportunitySchema } from "@/lib/validations/alumni-portal";
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 type Row = Awaited<ReturnType<typeof listOpenOpportunities>>[number];
 
-function shape(o: Row) {
+function shape(o: Row, photos: Map<string, string | null>) {
   return {
     id: o.id,
     title: o.title,
@@ -33,6 +34,7 @@ function shape(o: Row) {
     applyEmail: o.applyEmail,
     closingDate: o.closingDate?.toISOString() ?? null,
     postedBy: o.postedByName,
+    postedByPhotoUrl: o.alumniId ? (photos.get(o.alumniId) ?? null) : null,
     postedAt: o.createdAt.toISOString(),
   };
 }
@@ -53,12 +55,18 @@ export async function GET(request: NextRequest) {
     listOpenOpportunities(),
     actor.audience === "ALUMNI" ? listOpportunitiesForAlumni(actor.alumni.id) : Promise.resolve([]),
   ]);
+  // Who posted each, with their photo: the face behind an opening.
+  const posterIds = [...new Set([...open, ...mine].map((o) => o.alumniId).filter((id): id is string => Boolean(id)))];
+  const posters = posterIds.length
+    ? await db.alumniProfile.findMany({ where: { id: { in: posterIds } }, select: { id: true, profileImageUrl: true } })
+    : [];
+  const photos = new Map(posters.map((p) => [p.id, p.profileImageUrl]));
   return appJson({
     canPost: actor.audience === "ALUMNI",
     types: OPPORTUNITY_TYPES.map((t) => ({ value: t.value, label: t.label })),
-    opportunities: open.map(shape),
+    opportunities: open.map((o) => shape(o, photos)),
     mine: mine.map((o) => ({
-      ...shape(o),
+      ...shape(o, photos),
       status: o.status,
       statusLabel: STATUS_LABELS[o.status] ?? o.status,
       reviewNote: o.reviewNote,

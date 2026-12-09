@@ -7,7 +7,8 @@ import { useAuth } from "../../src/auth/AuthContext";
 import { makeStyles, useTheme } from "../../src/a11y/preferences";
 import { ReadableScreen } from "../../src/a11y/reading";
 import { useApi, useRefreshOnReturn } from "../../src/data/useApi";
-import type { Announcement, DuesSummary, EventSummary, NewsSummary, Paged } from "../../src/api/types";
+import type { Announcement, DuesSummary, EventSummary, NewsSummary, Paged, Team } from "../../src/api/types";
+import { HeroPortalSwitch } from "../../src/ui/PortalSwitch";
 import { hrefFor, quickActionsFor } from "../../src/services/catalog";
 import { openWebPage } from "../../src/services/open";
 import {
@@ -16,6 +17,7 @@ import {
   IconBubble,
   ListGroup,
   ListRow,
+  PersonTile,
   SectionHeader,
   StatusPill,
   Tile,
@@ -181,21 +183,33 @@ function Stat({ label, value, note, onPress }: { label: string; value: string; n
   );
 }
 
+/**
+ * Keyed by who is signed in, so switching portal starts the dashboard
+ * afresh: one portal's announcements and dues are not the other's.
+ */
 export default function HomeScreen() {
+  const { identity } = useAuth();
+  return <Dashboard key={identity ? `${identity.audience}:${identity.id}` : "nobody"} />;
+}
+
+function Dashboard() {
   const styles = useStyles();
   const theme = useTheme();
   const { identity, me, refreshMe } = useAuth();
   const columns = useColumns(3);
+  // Two faces across; one at the largest text, so a name is never squeezed.
+  const peopleColumns = theme.textSize === "larger" ? 1 : 2;
   const isMember = identity?.audience === "MEMBER";
 
   const events = useApi<{ events: EventSummary[] } & Paged>("/events?when=upcoming&pageSize=3", { cacheKey: "home-events" });
   const news = useApi<{ news: NewsSummary[] } & Paged>("/news?pageSize=3", { cacheKey: "home-news" });
   const notices = useApi<{ announcements: Announcement[] }>("/announcements", { enabled: Boolean(identity) });
   const dues = useApi<DuesSummary>("/dues", { enabled: isMember });
+  const team = useApi<Team>("/team", { cacheKey: "team" });
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([events.refresh(), news.refresh(), notices.refresh(), isMember ? dues.refresh() : null, refreshMe()]);
-  }, [events.refresh, news.refresh, notices.refresh, dues.refresh, isMember, refreshMe]);
+    await Promise.all([events.refresh(), news.refresh(), notices.refresh(), team.refresh(), isMember ? dues.refresh() : null, refreshMe()]);
+  }, [events.refresh, news.refresh, notices.refresh, team.refresh, dues.refresh, isMember, refreshMe]);
   useRefreshOnReturn(refreshAll);
 
   if (!identity) {
@@ -221,6 +235,8 @@ export default function HomeScreen() {
   const latest = news.data?.news ?? [];
   const announcements = (notices.data?.announcements ?? []).slice(0, 2);
   const duesPaid = dues.data?.paid;
+  const photoUrl = me && "photoUrl" in me.profile ? me.profile.photoUrl : null;
+  const executive = (team.data?.leadership ?? []).slice(0, 4);
   const refreshing = events.refreshing || news.refreshing || notices.refreshing || dues.refreshing;
 
   return (
@@ -234,7 +250,7 @@ export default function HomeScreen() {
         <LinearGradient colors={[theme.colours.headerFrom, theme.colours.headerTo]} style={styles.hero}>
           <View style={styles.heroRing} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no" />
           <View style={styles.heroTop}>
-            <Avatar name={identity.name} size={60} onDark />
+            <Avatar name={identity.name} photoUrl={photoUrl} size={68} onDark />
             <View style={styles.heroNames}>
               <Text style={styles.greeting}>{greeting()}</Text>
               <Text accessibilityRole="header" style={styles.name}>
@@ -268,6 +284,8 @@ export default function HomeScreen() {
               <HeroButton label="Patron portal" icon="grid" ghost onPress={() => openWebPage("/patrons/dashboard", "Patron dashboard")} />
             )}
           </View>
+
+          <HeroPortalSwitch />
         </LinearGradient>
 
         <View style={styles.body}>
@@ -411,6 +429,24 @@ export default function HomeScreen() {
                 />
               ))}
             </ListGroup>
+          )}
+
+          {executive.length > 0 && (
+            <>
+              <SectionHeader title="Your executive" action="See all" onAction={() => router.push("/executive")} />
+              <TileGrid>
+                {executive.map((person) => (
+                  <PersonTile
+                    key={person.id}
+                    name={person.name}
+                    role={person.position}
+                    photoUrl={person.photoUrl}
+                    width={tileWidth(peopleColumns)}
+                    onPress={() => router.push("/executive")}
+                  />
+                ))}
+              </TileGrid>
+            </>
           )}
 
           <Touchable

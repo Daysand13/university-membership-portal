@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Image, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { makeStyles, useTheme } from "../a11y/preferences";
@@ -371,22 +371,54 @@ export function HeroCard({ children, style }: { children: ReactNode; style?: Sty
   );
 }
 
-/** Initials in a circle. Decoration: the name is always written beside it. */
-export function Avatar({ name, size = 48, onDark = false }: { name: string; size?: number; onDark?: boolean }) {
+/**
+ * A person's photo in a circle, or their initials when there is no photo
+ * or it won't load. Decoration: the name is always written beside it, so
+ * it is hidden from TalkBack and Read Aloud.
+ */
+export function Avatar({
+  name,
+  photoUrl,
+  size = 48,
+  onDark = false,
+}: {
+  name: string;
+  photoUrl?: string | null;
+  size?: number;
+  onDark?: boolean;
+}) {
   const styles = useStyles();
   const { colours } = useTheme();
+  const [failed, setFailed] = useState(false);
   const initials = name
+    .replace(/^(dr|mr|mrs|ms|prof|rev|hon)\.?\s+/i, "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
+  const ring = onDark ? colours.gold : colours.line;
+  const circle = { width: size, height: size, borderRadius: size / 2 };
+
+  if (photoUrl && !failed) {
+    return (
+      <View
+        style={[circle, styles.avatar, { borderWidth: onDark ? 2 : 1, borderColor: ring, backgroundColor: colours.surfacePressed }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Image
+          source={{ uri: photoUrl }}
+          style={{ width: size - (onDark ? 4 : 2), height: size - (onDark ? 4 : 2), borderRadius: size / 2 }}
+          resizeMode="cover"
+          onError={() => setFailed(true)}
+        />
+      </View>
+    );
+  }
   return (
     <View
-      style={[
-        styles.avatar,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: onDark ? colours.gold : colours.tileBlueBg },
-      ]}
+      style={[styles.avatar, circle, { backgroundColor: onDark ? colours.gold : colours.tileBlueBg }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -420,5 +452,66 @@ export function StatusPill({ label, tone, icon }: { label: string; tone: "good" 
       {icon && <Ionicons name={icon} size={14} color={fg} accessibilityElementsHidden importantForAccessibility="no" />}
       <Text style={[styles.pillText, { color: fg }]}>{label}</Text>
     </View>
+  );
+}
+
+const usePersonStyles = makeStyles((t) => ({
+  person: {
+    backgroundColor: t.colours.surface,
+    borderRadius: radius.lg,
+    borderWidth: t.border,
+    borderColor: t.colours.line,
+    padding: spacing.md,
+    alignItems: "center",
+    gap: spacing.xs,
+    ...t.shadow.card,
+  },
+  personPressed: { backgroundColor: t.colours.surfacePressed, transform: [{ scale: 0.97 }] },
+  personName: {
+    fontSize: t.type.body,
+    fontWeight: "800",
+    color: t.colours.heading,
+    textAlign: "center",
+    marginTop: spacing.xs,
+    lineHeight: t.type.body * 1.3,
+  },
+  personRole: {
+    fontSize: t.type.small,
+    fontWeight: "600",
+    color: t.colours.accentText,
+    textAlign: "center",
+    lineHeight: t.type.small * 1.35,
+  },
+}));
+
+/** A person with their photo, name and office: an executive, a patron. */
+export function PersonTile({
+  name,
+  role,
+  photoUrl,
+  width,
+  onPress,
+}: {
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  width: `${number}%`;
+  onPress?: () => void;
+}) {
+  const styles = usePersonStyles();
+  const body = (
+    <>
+      <Avatar name={name} photoUrl={photoUrl} size={72} />
+      <Text style={styles.personName} android_hyphenationFrequency="normal">
+        {name}
+      </Text>
+      <Text style={styles.personRole}>{role}</Text>
+    </>
+  );
+  if (!onPress) return <View style={[styles.person, { width }]}>{body}</View>;
+  return (
+    <Touchable label={`${name}, ${role}`} onPress={onPress} style={({ pressed }) => [styles.person, { width }, pressed && styles.personPressed]}>
+      {body}
+    </Touchable>
   );
 }

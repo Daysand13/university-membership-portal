@@ -1,6 +1,6 @@
 # Website and app: what each can do
 
-Status as of 8 December 2026 (app 1.5.0, website at the same commit).
+Status as of 9 December 2026 (app 1.6.0, website at the same commit).
 
 The app and the website use one backend and one database. Every app screen
 calls `/api/v1/app/*`, and those routes call the same services the website's
@@ -27,6 +27,8 @@ a way to reach it from the app.
 | --- | --- | --- |
 | Join (student, graduate, patron) | ✅ | ✅ |
 | Sign in, including people with more than one portal | ✅ | ✅ |
+| Switching between student, alumni and patron portals, without signing in again | ✅ | ✅ **New in 1.6.0.** On the Home card and in You → Your portals. Website pages inside the app are signed in to all of them. |
+| Profile photos: your own, mentors and students, the directory, candidates, executives, people posting openings | ✅ | ✅ **New in 1.6.0.** |
 | Sign out, and sign out other phones | ✅ | ✅ |
 | Forgotten password | ✅ | ✅ The app sends the link; the new password is set on the website. |
 | Change password | ✅ | 📱 **New in 1.5.0** (students: Change password; graduates: on their profile). Patrons have no change-password page on the website either: they use Forgotten password. |
@@ -75,6 +77,7 @@ a way to reach it from the app.
 
 | | Website | App |
 | --- | --- | --- |
+| The executive and patrons, with photos | ✅ About page | ✅ **New in 1.6.0** (Our executive, and on Home). |
 | About, contact, donate, allies, our patrons, assistive technology, tech tutorials, site search | ✅ | 📱 **New in 1.5.0.** |
 | Display settings (text size, high contrast, dark mode) and Read Aloud | ✅ | ✅ The website's pages inside the app follow the app's settings. |
 

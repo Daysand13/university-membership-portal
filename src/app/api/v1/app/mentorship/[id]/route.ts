@@ -42,12 +42,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const live = calls.find((call) => isCallLive(call, now));
   const otherName =
     "alumni" in mentorship ? mentorship.alumni.fullName : "member" in mentorship ? studentName(mentorship.member) : "";
+  const otherPhotoUrl =
+    "alumni" in mentorship ? mentorship.alumni.profileImageUrl : "member" in mentorship ? mentorship.member.profileImageUrl : null;
+  const otherDetail =
+    "alumni" in mentorship
+      ? [mentorship.alumni.currentPosition ?? mentorship.alumni.profession, mentorship.alumni.currentOrganization, `Class of ${mentorship.alumni.graduationYear}`]
+          .filter(Boolean)
+          .join(" · ")
+      : "member" in mentorship
+        ? [mentorship.member.programme, mentorship.member.level].filter(Boolean).join(" · ")
+        : "";
 
   return appJson({
     id: mentorship.id,
     side: student ? "student" : "mentor",
     status: mentorship.status,
     otherName,
+    otherPhotoUrl,
+    otherDetail,
     goals: mentorship.goals,
     messages: mentorship.messages.map((message) => ({
       id: message.id,

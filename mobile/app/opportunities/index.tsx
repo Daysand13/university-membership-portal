@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking } from "react-native";
+import { View, Linking } from "react-native";
 import { router } from "expo-router";
 import { useApi, useRefreshOnReturn } from "../../src/data/useApi";
 import { useAuth } from "../../src/auth/AuthContext";
@@ -9,6 +9,9 @@ import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Body, Button, Card, Empty, Heading, Loading, Problem, Screen, SectionLabel } from "../../src/ui/components";
 import { FormAlert, SelectField } from "../../src/ui/form";
 import { Text } from "../../src/ui/Text";
+import { openLink } from "../../src/services/open";
+import { Avatar } from "../../src/ui/kit";
+import { spacing } from "../../src/theme";
 
 const dateFormat = new Intl.DateTimeFormat("en-GH", { day: "numeric", month: "long", year: "numeric" });
 
@@ -35,7 +38,10 @@ function Listing({ o, styles }: { o: Opportunity; styles: ReturnType<typeof useS
       </Text>
       {o.closingDate && <Text style={styles.muted}>Closes {dateFormat.format(new Date(o.closingDate))}</Text>}
       <Text style={styles.body}>{o.description}</Text>
-      <Text style={styles.muted}>Posted by {o.postedBy}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <Avatar name={o.postedBy} photoUrl={o.postedByPhotoUrl} size={32} />
+        <Text style={[styles.muted, { flex: 1 }]}>Posted by {o.postedBy}</Text>
+      </View>
     </>
   );
 }
@@ -111,7 +117,7 @@ export default function OpportunitiesScreen() {
               <Button
                 label="Apply on their website"
                 accessibilityHint="Opens the application page in your browser."
-                onPress={() => void Linking.openURL(o.applyUrl!)}
+                onPress={() => openLink(o.applyUrl!, "Apply")}
               />
             )}
             {o.applyEmail && (

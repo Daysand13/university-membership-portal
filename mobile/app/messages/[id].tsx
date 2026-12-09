@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useApi } from "../../src/data/useApi";
 import { api, ApiError } from "../../src/api/client";
@@ -8,6 +8,8 @@ import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Body, Button, Card, Heading, Loading, Problem, Screen } from "../../src/ui/components";
 import { FormAlert, TextField } from "../../src/ui/form";
 import { Text } from "../../src/ui/Text";
+import { Avatar } from "../../src/ui/kit";
+import { spacing } from "../../src/theme";
 
 const when = new Intl.DateTimeFormat("en-GH", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
 
@@ -72,7 +74,17 @@ export default function PatronThreadScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen scroll>
         <Heading>{data.subject}</Heading>
-        <Body muted>To {data.addressedTo}</Body>
+        {data.executive ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <Avatar name={data.executive.name} photoUrl={data.executive.photoUrl} size={52} />
+            <View style={{ flex: 1 }}>
+              <Body>To {data.executive.name}</Body>
+              <Body muted>{data.executive.position}. Replies come from the executive team.</Body>
+            </View>
+          </View>
+        ) : (
+          <Body muted>To {data.addressedTo}</Body>
+        )}
         {data.status === "CLOSED" && <Badge label="Closed - replying opens it again" />}
 
         {data.messages.map((m) => (

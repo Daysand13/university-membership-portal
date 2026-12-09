@@ -74,6 +74,14 @@ export async function requireAppActor(request: NextRequest): Promise<AppAuth> {
   const device = await activeDevice(claims.device);
   if (!device) return { response: appError("This phone has been signed out.", 401, "device_revoked") };
 
+  // A token from before this phone switched portal (app-portal-service):
+  // answered as expired, so the app refreshes it into one for the portal
+  // the phone is now signed in as, rather than acting as the old one.
+  const owner = device.memberId ?? device.alumniProfileId ?? device.patronId;
+  if (device.audience !== claims.audience || owner !== claims.sub) {
+    return { response: appError("Your session has expired.", 401, "session_expired") };
+  }
+
   const actor = await loadActor(claims.audience, claims.sub, claims.device);
   if (!actor) return { response: appError("This account is no longer active.", 403, "account_inactive") };
 

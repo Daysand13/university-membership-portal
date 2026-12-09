@@ -1,10 +1,10 @@
-import { Linking } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useApi } from "../../src/data/useApi";
 import type { EventDetail } from "../../src/api/types";
 import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Button, CoverImage, Loading, Problem, Screen } from "../../src/ui/components";
 import { Text } from "../../src/ui/Text";
+import { openLink } from "../../src/services/open";
 
 const dateFormat = new Intl.DateTimeFormat("en-GH", {
   weekday: "long",
@@ -64,7 +64,7 @@ export default function EventScreen() {
       <Text style={styles.description}>{event.description}</Text>
       {event.contactInfo && <Text style={styles.muted}>Contact: {event.contactInfo}</Text>}
       {event.registrationUrl && !event.isPast && (
-        <Button label="Register for this event" onPress={() => void Linking.openURL(event.registrationUrl as string)} />
+        <Button label="Register for this event" onPress={() => openLink(event.registrationUrl as string, "Register")} />
       )}
     </Screen>
   );

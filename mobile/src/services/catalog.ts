@@ -109,6 +109,7 @@ export const SERVICES: Service[] = [
   { id: "library", title: "Library", description: "Documents the association has published.", icon: "library", tone: "teal", group: "community", audiences: ALL, target: app("/library"), keywords: ["documents", "constitution"] },
 
   // --- The association -----------------------------------------------------
+  { id: "executive", title: "Our executive", description: "The people who run the association, and our patrons.", icon: "people-circle", tone: "purple", group: "association", audiences: ALL, target: app("/executive"), keywords: ["president", "leadership", "team", "officers"] },
   { id: "about", title: "About ASSN", description: "Who we are, and the executive.", icon: "information-circle", tone: "blue", group: "association", audiences: ALL, target: web("/about"), keywords: ["executive", "history", "mission"] },
   { id: "contact", title: "Contact us", description: "Phone, email, and where to find us.", icon: "call", tone: "green", group: "association", audiences: ALL, target: web("/contact"), keywords: ["phone", "email", "office"] },
   { id: "donate", title: "Donate", description: "Support students with special needs.", icon: "gift", tone: "rose", group: "association", audiences: ALL, target: web("/donate"), keywords: ["give", "money"] },

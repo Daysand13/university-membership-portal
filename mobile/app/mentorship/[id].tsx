@@ -9,6 +9,7 @@ import { Badge, Body, Button, Card, Heading, Loading, Problem, Screen, SectionLa
 import { DateField, FormAlert, SelectField, TextField } from "../../src/ui/form";
 import { Text } from "../../src/ui/Text";
 import { openWebPage } from "../../src/services/open";
+import { Avatar } from "../../src/ui/kit";
 import { spacing } from "../../src/theme";
 
 const when = new Intl.DateTimeFormat("en-GH", {
@@ -41,6 +42,9 @@ const useStyles = makeStyles((t) => ({
   who: { fontSize: t.type.small, fontWeight: "700", color: t.colours.muted },
   body: { fontSize: t.type.body, color: t.colours.ink, lineHeight: t.type.body * 1.5 },
   mine: { borderLeftWidth: 4, borderLeftColor: t.colours.button },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
+  profileText: { flex: 1, gap: 2 },
+  whoRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   theirs: { borderLeftWidth: 4, borderLeftColor: t.colours.lineStrong },
   callBox: { gap: spacing.sm },
 }));
@@ -127,7 +131,13 @@ export default function MentorshipScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen scroll>
-        <Heading>{data.otherName}</Heading>
+        <View style={styles.profile}>
+          <Avatar name={data.otherName} photoUrl={data.otherPhotoUrl} size={84} />
+          <View style={styles.profileText}>
+            <Heading>{data.otherName}</Heading>
+            {data.otherDetail ? <Text style={styles.muted}>{data.otherDetail}</Text> : null}
+          </View>
+        </View>
         {data.goals ? <Body muted>Working on: {data.goals}</Body> : null}
 
         {active && (
@@ -161,9 +171,12 @@ export default function MentorshipScreen() {
             const at = when.format(new Date(message.createdAt));
             return (
               <Card key={message.id} style={message.mine ? styles.mine : styles.theirs} accessibilityLabel={`${who}, ${at}: ${message.body}`}>
-                <Text style={styles.who}>
-                  {who} · {at}
-                </Text>
+                <View style={styles.whoRow}>
+                  {!message.mine && <Avatar name={data.otherName} photoUrl={data.otherPhotoUrl} size={28} />}
+                  <Text style={styles.who}>
+                    {who} · {at}
+                  </Text>
+                </View>
                 <Text style={styles.body}>{message.body}</Text>
               </Card>
             );

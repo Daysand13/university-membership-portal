@@ -35,6 +35,12 @@ interface AuthValue {
   /** Starts a session the server has already opened — after a graduate signs up. */
   adoptSession: (session: SignedIn) => Promise<void>;
   signOut: () => Promise<void>;
+  /**
+   * Moves to another of the person's portals (Student Portal to Alumni
+   * Portal, say) without a password. Throws with a message to show if the
+   * server refuses.
+   */
+  switchPortal: (audience: Identity["audience"]) => Promise<void>;
   refreshMe: () => Promise<void>;
   /** Set when a session ended by itself, to be shown once on the sign-in screen. */
   endedMessage: string | null;
@@ -153,6 +159,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [adoptSession],
   );
 
+  const switchPortal = useCallback<AuthValue["switchPortal"]>(
+    async (audience) => {
+      const reply = await api.post<{ identity: Identity; accessToken: string; deviceId: string }>("/auth/switch", { audience });
+      // The refresh token stays the one this phone already holds: the
+      // server moved the phone's sign-in, so it now refreshes as the new portal.
+      const saved = await loadSession();
+      const refreshToken = saved?.refreshToken ?? null;
+      setAccessToken(reply.accessToken, refreshToken);
+      if (refreshToken) {
+        await saveSession({ accessToken: reply.accessToken, refreshToken, identity: reply.identity, deviceId: reply.deviceId });
+      }
+      // One portal's saved card and lists are not the other's.
+      await forgetSavedData();
+      setMe(null);
+      await loadMe();
+      setIdentity(reply.identity);
+    },
+    [loadMe],
+  );
+
   const signOut = useCallback(async () => {
     // Stop the notifications first: if the request to sign out fails, the
     // phone should still have gone quiet.
@@ -175,11 +201,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       adoptSession,
       signOut,
+      switchPortal,
       refreshMe: loadMe,
       endedMessage,
       clearEndedMessage: () => setEndedMessage(null),
     }),
-    [ready, identity, me, signIn, adoptSession, signOut, loadMe, endedMessage],
+    [ready, identity, me, signIn, adoptSession, signOut, switchPortal, loadMe, endedMessage],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

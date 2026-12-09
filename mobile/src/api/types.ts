@@ -200,10 +200,34 @@ export interface PatronProfileView {
   status: string;
 }
 
+/** One of the portals a person holds, which the app can switch to without a password. */
+export interface Portal {
+  audience: Audience;
+  label: string;
+  id: string;
+  name: string;
+  photoUrl: string | null;
+}
+
+/** `portals` came with the server of app 1.6.0; older servers leave it out. */
 export type Me =
-  | { audience: "MEMBER"; profile: MemberProfile }
-  | { audience: "ALUMNI"; profile: AlumniProfileView }
-  | { audience: "PATRON"; profile: PatronProfileView };
+  | { audience: "MEMBER"; profile: MemberProfile; portals?: Portal[] }
+  | { audience: "ALUMNI"; profile: AlumniProfileView; portals?: Portal[] }
+  | { audience: "PATRON"; profile: PatronProfileView; portals?: Portal[] };
+
+/** The executive and patrons, as on the About page. */
+export interface TeamPerson {
+  id: string;
+  name: string;
+  position: string;
+  photoUrl: string | null;
+  bio: string | null;
+}
+
+export interface Team {
+  leadership: TeamPerson[];
+  patrons: TeamPerson[];
+}
 
 export interface ReleaseManifest {
   version: string;
@@ -231,6 +255,7 @@ export interface MentorshipListItem {
   id: string;
   status: "REQUESTED" | "ACTIVE" | "DECLINED" | "ENDED";
   otherName: string;
+  otherPhotoUrl?: string | null;
   otherDetail: string;
   unread: boolean;
   lastMessageAt: string;
@@ -248,6 +273,8 @@ export interface MentorshipDetail {
   side: "student" | "mentor";
   status: MentorshipListItem["status"];
   otherName: string;
+  otherPhotoUrl?: string | null;
+  otherDetail?: string;
   goals: string | null;
   messages: { id: string; mine: boolean; body: string; createdAt: string }[];
   sessions: { id: string; scheduledFor: string; topic: string | null; status: "SCHEDULED" | "COMPLETED" | "CANCELLED" }[];
@@ -353,6 +380,7 @@ export interface Opportunity {
   applyEmail: string | null;
   closingDate: string | null;
   postedBy: string;
+  postedByPhotoUrl?: string | null;
   postedAt: string;
 }
 
@@ -363,8 +391,15 @@ export interface OpportunityBoard {
   mine: (Opportunity & { status: string; statusLabel: string; reviewNote: string | null; canWithdraw: boolean })[];
 }
 
+export interface Executive {
+  name: string;
+  position: string;
+  photoUrl: string | null;
+}
+
 export interface PatronThreads {
   contacts: string[];
+  executives?: Executive[];
   threads: {
     id: string;
     subject: string;
@@ -381,6 +416,7 @@ export interface PatronThread {
   id: string;
   subject: string;
   addressedTo: string;
+  executive?: Executive | null;
   status: "OPEN" | "CLOSED";
   messages: { id: string; fromYou: boolean; from: string; body: string; createdAt: string }[];
 }

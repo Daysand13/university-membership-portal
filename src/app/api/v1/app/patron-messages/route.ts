@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { getActiveTeamMembers } from "@/lib/services/content-service";
 import { appError, appFieldErrors, appJson, requireAppAudience } from "@/lib/api/app-request";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { threadCreateSchema } from "@/lib/validations/patron-portal";
@@ -18,9 +19,16 @@ export async function GET(request: NextRequest) {
   const auth = await requireAppAudience(request, "PATRON");
   if ("response" in auth) return auth.response;
 
-  const [threads, contacts] = await Promise.all([listThreadsForPatron(auth.actor.patron.id), listExecutiveContacts()]);
+  const [threads, contacts, team] = await Promise.all([
+    listThreadsForPatron(auth.actor.patron.id),
+    listExecutiveContacts(),
+    getActiveTeamMembers("LEADERSHIP"),
+  ]);
   return appJson({
     contacts,
+    // Who holds each office, with their photo, so a patron sees whom they
+    // are writing to. Replies still come from the executive as a team.
+    executives: team.map((t) => ({ name: t.name, position: t.position, photoUrl: t.photoUrl })),
     threads: threads.map((t) => ({
       id: t.id,
       subject: t.subject,

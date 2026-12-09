@@ -1,11 +1,14 @@
+import { View } from "react-native";
 import { router } from "expo-router";
 import { useApi } from "../../src/data/useApi";
 import { useAuth } from "../../src/auth/AuthContext";
 import type { MentorshipList } from "../../src/api/types";
 import { makeStyles } from "../../src/a11y/preferences";
-import { Badge, Body, Button, Card, Empty, Heading, Loading, Problem, Screen } from "../../src/ui/components";
+import { Badge, Button, Card, Empty, Heading, Loading, Problem, Screen } from "../../src/ui/components";
 import { Text } from "../../src/ui/Text";
 import { openWebPage } from "../../src/services/open";
+import { Avatar } from "../../src/ui/kit";
+import { spacing } from "../../src/theme";
 
 const when = new Intl.DateTimeFormat("en-GH", {
   weekday: "short",
@@ -30,6 +33,8 @@ const STATUS: Record<string, string> = {
 
 const useStyles = makeStyles((t) => ({
   name: { fontSize: t.type.subheading, fontWeight: "700", color: t.colours.heading },
+  person: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  personText: { flex: 1, gap: spacing.xs },
   muted: { fontSize: t.type.small, color: t.colours.muted, lineHeight: t.type.small * 1.5 },
 }));
 
@@ -100,20 +105,38 @@ export default function MentorshipListScreen() {
               accessibilityLabel={parts.join(". ")}
               accessibilityHint="Opens the conversation."
             >
-              <Text style={styles.name}>{item.otherName}</Text>
-              {item.otherDetail ? <Text style={styles.muted}>{item.otherDetail}</Text> : null}
-              <Badge label={STATUS[item.status] ?? item.status} tone={item.status === "ACTIVE" ? "good" : "neutral"} />
-              {item.otherIsInCall && <Badge label="In a call now, waiting for you" tone="warn" />}
-              {item.unread && <Badge label="New messages" tone="warn" />}
-              {item.nextSession && (
-                <Text style={styles.muted}>Next session: {when.format(new Date(item.nextSession.scheduledFor))}</Text>
-              )}
+              <View style={styles.person}>
+                <Avatar name={item.otherName} photoUrl={item.otherPhotoUrl} size={60} />
+                <View style={styles.personText}>
+                  <Text style={styles.name}>{item.otherName}</Text>
+                  {item.otherDetail ? <Text style={styles.muted}>{item.otherDetail}</Text> : null}
+                  <Badge label={STATUS[item.status] ?? item.status} tone={item.status === "ACTIVE" ? "good" : "neutral"} />
+                  {item.otherIsInCall && <Badge label="In a call now, waiting for you" tone="warn" />}
+                  {item.unread && <Badge label="New messages" tone="warn" />}
+                  {item.nextSession && (
+                    <Text style={styles.muted}>Next session: {when.format(new Date(item.nextSession.scheduledFor))}</Text>
+                  )}
+                </View>
+              </View>
             </Card>
           );
         })
       )}
 
-      <Body muted>Asking a graduate to mentor you is done on the website, where you can read about each of them.</Body>
+      {data.mentorships.length > 0 &&
+        (student ? (
+          <Button
+            label="Find another mentor"
+            variant="outline"
+            onPress={() => openWebPage("/membership/dashboard/mentorship", "Find a mentor")}
+          />
+        ) : (
+          <Button
+            label="Requests from students"
+            variant="outline"
+            onPress={() => openWebPage("/alumni/mentorship", "Mentoring requests")}
+          />
+        ))}
     </Screen>
   );
 }

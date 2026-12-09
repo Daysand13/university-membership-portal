@@ -2493,6 +2493,12 @@ model MobileDevice {
   /// Rotated on every refresh; an old token presented again means it was
   /// copied, and the whole device is cut off.
   tokenFamily      String
+  /// Every portal the password proved this person holds, when they signed
+  /// in on this phone: [{ "audience": "ALUMNI", "id": "..." }]. What they
+  /// may switch to without signing in again. Null for sign-ins before this
+  /// was kept; those can still switch between a student and a graduate
+  /// record of the same account (userId).
+  linkedIdentities Json?
   revokedAt        DateTime?
   /// Why it ended, for somebody reading their own list of signed-in phones.
   revokedReason    String?

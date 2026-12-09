@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { Alert, Linking, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import * as Application from "expo-application";
 import { useAuth } from "../../src/auth/AuthContext";
@@ -8,6 +8,8 @@ import { makeStyles } from "../../src/a11y/preferences";
 import { ReadableScreen } from "../../src/a11y/reading";
 import { DisplaySheet, SwitchRow } from "../../src/a11y/A11yControls";
 import { openWebPage } from "../../src/services/open";
+import { api } from "../../src/api/client";
+import { PortalList } from "../../src/ui/PortalSwitch";
 import { Avatar, HeroCard, ListGroup, ListRow, SectionHeader, StatusPill } from "../../src/ui/kit";
 import { Button, Card, Loading } from "../../src/ui/components";
 import { Text } from "../../src/ui/Text";
@@ -76,13 +78,27 @@ export default function YouScreen() {
 
   const audience = identity.audience;
   const email = me?.profile.email;
+  const photoUrl = me && "photoUrl" in me.profile ? me.profile.photoUrl : null;
+  const hasOtherPortals = (me?.portals?.length ?? 0) > 1;
+
+  // The website in the phone's own browser, already signed in, through the
+  // same one-time pass the pages inside the app use.
+  const openSiteInBrowser = async () => {
+    try {
+      const home = audience === "MEMBER" ? "/membership/dashboard" : audience === "ALUMNI" ? "/alumni/dashboard" : "/patrons/dashboard";
+      const reply = await api.post<{ url: string }>("/web-session", { path: home });
+      await Linking.openURL(reply.url);
+    } catch (err) {
+      Alert.alert("Couldn't open the website", err instanceof Error ? err.message : "Please try again.");
+    }
+  };
 
   return (
     <ReadableScreen>
       <ScrollView style={styles.screen} contentContainerStyle={styles.body}>
         <HeroCard>
           <View style={styles.who}>
-            <Avatar name={identity.name} size={64} onDark />
+            <Avatar name={identity.name} photoUrl={photoUrl} size={72} onDark />
             <View style={styles.whoText}>
               <Text accessibilityRole="header" style={styles.name}>
                 {identity.name}
@@ -93,6 +109,13 @@ export default function YouScreen() {
           </View>
           <StatusPill label={identity.label} tone="gold" icon="shield-checkmark" />
         </HeroCard>
+
+        {hasOtherPortals && (
+          <>
+            <SectionHeader title="Your portals" />
+            <PortalList />
+          </>
+        )}
 
         <SectionHeader title="Your account" />
         <ListGroup>
@@ -181,8 +204,8 @@ export default function YouScreen() {
             icon="globe"
             tone="teal"
             title="Open the website in your browser"
-            subtitle="You'll sign in there separately"
-            onPress={() => void Linking.openURL(SITE_URL)}
+            subtitle="Already signed in"
+            onPress={() => void openSiteInBrowser()}
           />
         </ListGroup>
 
