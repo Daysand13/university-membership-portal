@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal, View } from "react-native";
 import type { ReleaseManifest, UpdateVerdict } from "../api/types";
-import { checkForUpdate, downloadUpdate, installUpdate, UpdateError } from "./updater";
+import { checkForUpdate, downloadUpdate, installUpdate, UpdateError, type DownloadPhase } from "./updater";
 import { Button } from "../ui/components";
 import { Text } from "../ui/Text";
 import { makeStyles } from "../a11y/preferences";
@@ -43,6 +43,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   const [verdict, setVerdict] = useState<UpdateVerdict | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const [phase, setPhase] = useState<DownloadPhase>("downloading");
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,8 +66,10 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   const update = async () => {
     setProblem(null);
     setProgress(0);
+    setPhase("downloading");
     try {
-      const file = await downloadUpdate(release, setProgress);
+      const file = await downloadUpdate(release, setProgress, setPhase);
+      setPhase("installing");
       await installUpdate(file);
     } catch (err) {
       setProgress(null);
@@ -94,7 +97,11 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
               {busy && (
                 <Text accessibilityLiveRegion="polite" style={styles.muted}>
-                  Downloading… {Math.round((progress ?? 0) * 100)}%
+                  {phase === "downloading"
+                    ? `Downloading… ${Math.round((progress ?? 0) * 100)}%`
+                    : phase === "checking"
+                      ? "Downloaded. Checking it's the genuine update…"
+                      : "Opening Android's installer…"}
                 </Text>
               )}
 

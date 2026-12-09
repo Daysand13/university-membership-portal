@@ -80,7 +80,7 @@ taken from the token. Suspending somebody takes effect at once.
 | `GET /devices` | Yes | Their signed-in phones |
 | `POST /devices` | Yes | Register the Firebase address and preferences |
 | `GET /version?build&sdk` | No | Whether to update — see below |
-| `POST /web-session` | Yes | A one-time link to a website page, signed in — see below |
+| `POST /web-session` | Yes | For apps before 1.7.0 only — see below |
 | `POST /auth/switch` | Yes | Move to another of the person's portals without a password — see below |
 | `GET /team` | No | The executive and patrons, with photos, as on the About page |
 
@@ -120,13 +120,13 @@ another host drops the Authorization header from every signed-in request.
 
 | Method and path | Sign-in needed | What it does |
 |---|---|---|
-| `POST /auth/forgot` | No | Sends the website's own reset email for every portal with that address; the same answer whether or not one exists |
+| `POST /auth/forgot` | No | A reset code by email; see [Forgotten passwords](#forgotten-passwords-in-the-app) |
 | `GET /mentorship` | Student or graduate | Their mentors, or their students, with unread and "in a call now" |
-| `GET /mentorship/{id}` | Student or graduate | One conversation: messages, sessions, recent calls, and `callPath` (the website's call page). Opening it marks it read. |
+| `GET /mentorship/{id}` | Student or graduate | One conversation: messages, sessions, recent calls, and a waiting request's note. Opening it marks it read. |
 | `POST /mentorship/{id}/messages` | Student or graduate | `{ body }` - the same service, email and rate limit as the website's reply box |
 
 A mentorship is found through the person asking, so someone else's id answers
-404. Calls are joined on the website (`callPath`), where the meeting runs.
+404. Calls run in the app's own call screen (`/mentorship/{id}/call`).
 
 ### A student's own record, requests and card
 
@@ -154,40 +154,64 @@ report answers 409, and a graduate's token on a student route answers 403.
 | `GET /patron-messages`, `POST /patron-messages` | Patron | Their conversations and the contacts on offer; starting one (recipient must be from the list) |
 | `GET /patron-messages/{id}`, `POST /patron-messages/{id}` | Patron | Reading one (marks replies read) and replying |
 
-## The website inside the app
+## Everything else, on the app's own screens
 
-For everything the app has no screen of its own for, it shows the website's
-page, signed in as the same person. The app never holds a website session;
-it asks for a one-time pass each time.
+From app 1.7.0 there is no website inside the app: every page of each
+portal has a screen of its own, backed by the routes below. They call the
+same services the website's pages and forms call, with the same checks,
+emails and limits. A request for something that isn't the caller's answers
+403 (wrong portal) or 404 (not theirs).
 
-| Method and path | Sign-in needed | What it does |
+| Method and path | Who | What it does |
 |---|---|---|
-| `POST /web-session` with `{ "path": "/alumni/cv" }` | Anyone signed in | A link that opens that page signed in: `{ "url": "https://…/app-open?t=…", "path": "/alumni/cv" }`. 120 every ten minutes per phone. |
-| `GET /app-open?t=…` (on the website, not under `/api/v1/app`) | The pass | Spends the pass and starts an ordinary website session for that person, then redirects (303) to the path. |
+| `POST /auth/forgot` with `{ email, via: "code" }` | Anyone | Emails a 6-digit code (see below). Without `via`, the website's reset links, for apps before 1.7.0. |
+| `POST /auth/reset` | Anyone | `{ email, code, newPassword, confirmNewPassword }`: sets the new password with the code |
+| `GET /account`, `POST /account` | Anyone signed in | Their details; `action`: `password`, `details` (graduate: profile and work in one), `profile` (patron), `career` |
+| `POST /pay` | Depends on `for` | `{ for: "dues" \| "cv" \| "letter" \| "nomination-form" \| "gift", ... }`: starts a Paystack payment, returns `{ authorizationUrl, returnUrl }` |
+| `POST /pay/verify` | Anyone signed in | `{ reference }`: `{ status: SUCCESS \| FAILED \| UNKNOWN, message }`, recording it as the website's webhook would |
+| `GET /pay/return` | — | Where Paystack returns to; the app's checkout stops before it loads. A plain page saying to go back to the app. |
+| `POST /files/link` | Owner | `{ kind, id }` for `dues-receipt`, `cv`, `letter`, `patron-document`, `library-document`: a two-minute link the app downloads and opens in the phone's PDF viewer. A CV or letter that hasn't been paid for answers 402. |
+| `GET /files/{token}` | The link | The file, checked again |
+| `GET /academic` | Student | Their academic record |
+| `GET /study-groups`, `POST /study-groups` | Student | `action`: `create`, `join`, `leave`, `close` |
+| `GET /cv`, `POST /cv` | Student or graduate | The CV builder: the CV, whether it's paid for, and saving it (entry errors as `education.0.institution`) |
+| `GET /letters`, `POST /letters`; `GET /letters/{id}`, `POST /letters/{id}` | Student or graduate | Letters: list and a blank to start from; create; read, save (`{ letter }`) or `{ action: "delete" }` |
+| `GET /mentors`, `POST /mentors` | Student | Mentors who are taking students; asking one, with a note |
+| `GET /mentoring`, `POST /mentoring` | Graduate | Their mentoring figures and settings |
+| `POST /mentorship/{id}` | Either side | `action`: `respond` (mentor accepts or declines), `session` (held or cancelled), `end` |
+| `GET /mentorship/{id}/call`, `POST /mentorship/{id}/call` | Either side | The call: `join` gives the meeting details the app's call screen opens; `checkin` every 45 seconds; `leave` |
+| `GET /elections/nomination`, `POST /elections/nomination` | Student | Standing for election: whether the form is paid for, and submitting it |
+| `GET /alumni/records`, `POST /alumni/records` | Graduate | Their records; `action`: `add`, `remove` |
+| `GET /alumni/further-studies`, `POST /alumni/further-studies` | Graduate | Applying to study again, prefilled from what is known |
+| `GET /giving` | Anyone signed in | The funds and what can be given to; giving itself is `POST /pay` with `for: "gift"` |
+| `GET /advocacy`, `POST /advocacy` | Graduate or patron | Campaigns and issues; `action`: `endorse`, `issue-action`, `withdraw` |
+| `GET /patron/finances?view=monthly\|annual` | Patron | Income, spending, allocation, funds and published reports |
+| `GET /patron/insights` | Patron | Membership in numbers |
+| `GET /patron/documents?q`, `POST /patron/documents` | Patron | Documents for patrons, and their own uploads; `action`: `upload` (with a ticket from `POST /patron/upload`), `delete` |
+| `GET /patron/broadcasts`, `POST /patron/broadcasts` | Patron | Messages to members, sent once the executive approves; `action`: `send`, `withdraw` |
+| `GET /patron/search?q` | Patron | Search across the patrons' portal |
+| `GET /search?q` | Anyone signed in | News, events and library documents |
+| `GET /pages/{about\|contact\|allies\|tech}`, `POST` the same | Anyone signed in | The association's pages; POST is the contact form, joining as an ally, or asking for tech help |
 
-The pass:
+### Forgotten passwords, in the app
 
-- 32 random bytes; only its SHA-256 is stored (`app_web_handoffs`).
-- Good for 60 seconds, and once. Redeeming is one atomic update, so two
-  requests with the same pass cannot both succeed.
-- Only for a path on this site (`/` and not `//`, no backslashes, no
-  spaces), and never `/app-open` or `/api/v1/app/web-session` themselves.
-- Refused (410, "This link has expired") if it is unknown, spent, out of
-  date, or the account has since been suspended or is no longer approved.
+`POST /auth/forgot` with `via: "code"` emails a six-digit code to the
+address, if it has an account (the answer is the same either way). The
+code is kept only as an HMAC (`app_password_reset_codes`), works for 30
+minutes, allows five tries between all callers, and a new code replaces
+the old one. `POST /auth/reset` takes it with the new password, which is
+set on **every** account on the address (student, alumni, patron) and the
+website's own outstanding reset links for them are retired. Each portal
+then sends its usual "your password was changed" email. Limits: three
+codes per address per 15 minutes; ten resets per address an hour and 20
+per IP per 15 minutes.
 
-The session it starts is the website's own cookies, for **every portal the
-phone may switch to** (`member_session`, `alumni_session`, `patron_session`)
-and the person's unified account (`user_session`) where they have one. A
-student who is also a graduate can go from a student page to an alumni page,
-or to the website's own portal switcher, without being asked to sign in.
-Each cookie has no Max-Age, so it ends with the browser, and a token that
-expires after two hours whatever happens. The
-app's WebView is private (incognito), so the cookie goes when the screen
-closes. `Cache-Control: no-store` and `Referrer-Policy: no-referrer` keep the
-pass out of caches and other sites' logs.
+### The website pass, for older apps
 
-Admin pages are not reachable through a pass: an executive signs in to the
-admin dashboard with their own admin account, in the app or not.
+`POST /web-session` and the website's `/app-open` (a one-time pass that
+opened a website page signed in) stay for apps before 1.7.0, which showed
+the website for screens they didn't have. 1.7.0 never calls them, and they
+can go once no phone runs an older app.
 
 ## More than one portal
 
@@ -245,8 +269,10 @@ publishing again all run through the same code, and `push_dispatches` is what
 stops four notifications about one article. Rewording a description sends
 nothing.
 
-Each notification carries `data.path` (`/news/agm-2026`), which is the screen
-to open when it is tapped.
+Each notification carries `data.path` (`/news/agm-2026`), a website path.
+`mobile/src/push/routes.ts` turns it into the app's own screen for that
+page (`/membership/dashboard/letters` → the Letters screen); a path it
+doesn't know opens the dashboard. It never opens the website.
 
 ## Updating the app
 
@@ -272,7 +298,11 @@ and nothing else: it stops somebody on a poor connection in the middle of
 what they were doing.
 
 The phone checks the SHA-256 of what it downloads before it does anything
-with it. Android then checks the signing certificate itself before allowing
+with it. From 1.7.0 that check runs in native code (`mobile/modules/
+file-hash`, Kotlin, streaming the file) and takes a second or two; older
+apps read the whole APK into JavaScript first, which is why their install
+prompt came long after the download reached 100%. 1.7.0's APK also carries
+only the ARM libraries phones use, which makes the download smaller. Android then checks the signing certificate itself before allowing
 the install — that is the check that actually stops somebody else's APK
 replacing this one, and it is Android's, not ours.
 
@@ -281,9 +311,9 @@ replacing this one, and it is Android's, not ours.
 - **No voting.** Elections and published results can be read. No ballot is
   ever cast from a phone; ASSN Ballot's supervised terminal is the only way
   a vote is taken.
-- **No admin session from the app.** The admin pages are the website's. The
-  app can open the admin sign-in page, but an executive signs in there with
-  their own admin account; a member's app session never becomes an admin's.
+- **No admin in the app.** The admin dashboard is the website's, used on a
+  computer with an executive's own admin account. From 1.7.0 the app has no
+  way into it, and a member's app session never becomes an admin's.
 - **No secrets in the app.** No database credentials, no R2 keys, no Firebase
   server key, no signing key. Anything inside an APK should be assumed
   readable by anyone who wants to read it.

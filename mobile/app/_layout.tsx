@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Stack, router } from "expo-router";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
@@ -9,7 +10,6 @@ import { ReadingProvider } from "../src/a11y/reading";
 import { HeaderControls } from "../src/a11y/A11yControls";
 import { prepareNotifications } from "../src/push/register";
 import { destinationFor } from "../src/push/routes";
-import { webHref } from "../src/services/links";
 import { UpdateGate } from "../src/update/UpdateGate";
 import { GradientHeader } from "../src/ui/components";
 
@@ -75,16 +75,19 @@ function Navigation() {
 
   useEffect(() => {
     if (ready && auth.signedIn && pendingPath) {
-      // A screen the app has opens here; anything else - a call, a page the
-      // app has no screen of its own for - opens the website's page inside
-      // the app, signed in, rather than a dead screen.
+      // Every page a notification can name has a screen in the app; one it
+      // doesn't recognise opens the dashboard, never the website.
       const destination = destinationFor(pendingPath);
-      router.push((destination.kind === "app" ? destination.route : webHref(destination.path)) as never);
+      if (destination !== "/") router.push(destination as never);
       setPendingPath(null);
     }
   }, [ready, auth.signedIn, pendingPath]);
 
   const { colours, type } = display.theme;
+  // Every screen stops short of Android's navigation buttons (and of a
+  // side bar in landscape), so the last button on a page is never under
+  // them. The tabs make their own room, beneath the tab bar.
+  const insets = useSafeAreaInsets();
 
   return (
     <>
@@ -96,11 +99,16 @@ function Navigation() {
           headerTitleStyle: { fontWeight: "700", fontSize: type.subheading + 1 },
           headerShadowVisible: false,
           headerRight: () => <HeaderControls />,
-          contentStyle: { backgroundColor: colours.background },
+          contentStyle: {
+            backgroundColor: colours.background,
+            paddingBottom: insets.bottom,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
         }}
       >
         <Stack.Protected guard={auth.signedIn}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colours.background } }} />
           <Stack.Screen name="news/[slug]" options={{ title: "News" }} />
           <Stack.Screen name="events/[slug]" options={{ title: "Event" }} />
           <Stack.Screen name="announcements" options={{ title: "Announcements" }} />
@@ -110,7 +118,7 @@ function Navigation() {
           <Stack.Screen name="elections" options={{ title: "Elections" }} />
           <Stack.Screen name="mentorship/index" options={{ title: "Mentorship" }} />
           <Stack.Screen name="mentorship/[id]" options={{ title: "Conversation" }} />
-          <Stack.Screen name="profile" options={{ title: "Your profile" }} />
+          <Stack.Screen name="profile" options={{ title: "My details" }} />
           <Stack.Screen name="id-card" options={{ title: "ID card" }} />
           <Stack.Screen name="support/index" options={{ title: "Support" }} />
           <Stack.Screen name="support/new" options={{ title: "Ask for support" }} />
@@ -121,8 +129,33 @@ function Navigation() {
           <Stack.Screen name="messages/index" options={{ title: "Messages" }} />
           <Stack.Screen name="messages/new" options={{ title: "Write to the executive" }} />
           <Stack.Screen name="messages/[id]" options={{ title: "Conversation" }} />
-          <Stack.Screen name="web" options={{ title: "ASSN" }} />
           <Stack.Screen name="executive" options={{ title: "Our executive" }} />
+          <Stack.Screen name="checkout" options={{ title: "Payment" }} />
+          <Stack.Screen name="account/password" options={{ title: "Change password" }} />
+          <Stack.Screen name="account/details" options={{ title: "My details" }} />
+          <Stack.Screen name="academic" options={{ title: "Academic record" }} />
+          <Stack.Screen name="study-groups" options={{ title: "Study groups" }} />
+          <Stack.Screen name="mentors" options={{ title: "Find a mentor" }} />
+          <Stack.Screen name="mentoring" options={{ title: "My mentoring" }} />
+          <Stack.Screen name="call/[id]" options={{ title: "Call" }} />
+          <Stack.Screen name="cv" options={{ title: "CV builder" }} />
+          <Stack.Screen name="letters/index" options={{ title: "Letters" }} />
+          <Stack.Screen name="letters/[id]" options={{ title: "Letter" }} />
+          <Stack.Screen name="nomination" options={{ title: "Stand for election" }} />
+          <Stack.Screen name="records" options={{ title: "My records" }} />
+          <Stack.Screen name="further-studies" options={{ title: "Further studies" }} />
+          <Stack.Screen name="give" options={{ title: "Give" }} />
+          <Stack.Screen name="advocacy/index" options={{ title: "Advocacy" }} />
+          <Stack.Screen name="advocacy/[id]" options={{ title: "Issue" }} />
+          <Stack.Screen name="about" options={{ title: "About ASSN" }} />
+          <Stack.Screen name="contact" options={{ title: "Contact us" }} />
+          <Stack.Screen name="allies" options={{ title: "Allies" }} />
+          <Stack.Screen name="tech" options={{ title: "Tech & tutorials" }} />
+          <Stack.Screen name="search" options={{ title: "Search" }} />
+          <Stack.Screen name="patron/finances" options={{ title: "Finances" }} />
+          <Stack.Screen name="patron/documents" options={{ title: "Documents" }} />
+          <Stack.Screen name="patron/insights" options={{ title: "Membership in numbers" }} />
+          <Stack.Screen name="patron/broadcasts" options={{ title: "Write to members" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={!auth.signedIn}>
@@ -142,14 +175,16 @@ function Navigation() {
 
 export default function RootLayout() {
   return (
-    <DisplayProvider>
-      <AuthProvider>
-        <ReadingProvider>
-          <UpdateGate>
-            <Navigation />
-          </UpdateGate>
-        </ReadingProvider>
-      </AuthProvider>
-    </DisplayProvider>
+    <SafeAreaProvider>
+      <DisplayProvider>
+        <AuthProvider>
+          <ReadingProvider>
+            <UpdateGate>
+              <Navigation />
+            </UpdateGate>
+          </ReadingProvider>
+        </AuthProvider>
+      </DisplayProvider>
+    </SafeAreaProvider>
   );
 }

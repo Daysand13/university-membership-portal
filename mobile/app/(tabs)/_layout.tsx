@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../src/a11y/preferences";
 import { HeaderControls } from "../../src/a11y/A11yControls";
 import { GradientHeader } from "../../src/ui/components";
@@ -50,6 +51,10 @@ function useIcon() {
 export default function TabsLayout() {
   const { colours, type, highContrast } = useTheme();
   const icon = useIcon();
+  // Android draws its own Home / Back / Recents buttons (or the gesture
+  // bar) over the bottom of the app. The bar stands on top of them, never
+  // under: their height is added below the tabs.
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -66,9 +71,11 @@ export default function TabsLayout() {
           backgroundColor: colours.tabBar,
           borderTopWidth: highContrast ? 2 : 1,
           borderTopColor: highContrast ? colours.tabInactive : colours.line,
-          height: 64 + type.tiny * 1.6,
+          height: 64 + type.tiny * 1.6 + insets.bottom,
           paddingTop: spacing.sm,
-          paddingBottom: spacing.md,
+          paddingBottom: spacing.md + insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
           elevation: 12,
           shadowColor: "#14153D",
           shadowOpacity: 0.08,

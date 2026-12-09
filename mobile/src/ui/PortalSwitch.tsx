@@ -6,7 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import { makeStyles, useTheme } from "../a11y/preferences";
 import type { Portal } from "../api/types";
 import { radius, spacing } from "../theme";
-import { Avatar, ListGroup, ListRow, StatusPill, Touchable } from "./kit";
+import { Avatar, Touchable } from "./kit";
 import { Text } from "./Text";
 
 /**
@@ -85,38 +85,5 @@ export function HeroPortalSwitch() {
         </Touchable>
       ))}
     </View>
-  );
-}
-
-/** Every portal the person holds, the current one marked: for the You tab. Nothing if there is only one. */
-export function PortalList() {
-  const { identity, me } = useAuth();
-  const { colours } = useTheme();
-  const { busy, go } = useSwitch();
-  const portals = me?.portals ?? [];
-  if (portals.length < 2) return null;
-
-  return (
-    <ListGroup>
-      {portals.map((portal) => {
-        const current = portal.audience === identity?.audience;
-        return (
-          <ListRow
-            key={portal.audience}
-            leading={<Avatar name={portal.name} photoUrl={portal.photoUrl} size={44} />}
-            title={portal.label}
-            subtitle={current ? "You're using this one now" : "Switch without signing in again"}
-            onPress={current ? undefined : () => void go(portal)}
-            trailing={
-              current ? (
-                <StatusPill label="In use" tone="good" icon="checkmark-circle" />
-              ) : busy === portal.audience ? (
-                <ActivityIndicator color={colours.accentText} />
-              ) : undefined
-            }
-          />
-        );
-      })}
-    </ListGroup>
   );
 }

@@ -64,7 +64,7 @@ export default function EventScreen() {
       <Text style={styles.description}>{event.description}</Text>
       {event.contactInfo && <Text style={styles.muted}>Contact: {event.contactInfo}</Text>}
       {event.registrationUrl && !event.isPast && (
-        <Button label="Register for this event" onPress={() => openLink(event.registrationUrl as string, "Register")} />
+        <Button label="Register for this event" onPress={() => openLink(event.registrationUrl as string)} />
       )}
     </Screen>
   );

@@ -8,7 +8,7 @@ import { makeStyles } from "../src/a11y/preferences";
 import { Body, Button, Card, Heading, Loading, Problem, Screen, SectionLabel } from "../src/ui/components";
 import { FormAlert, TextField } from "../src/ui/form";
 import { Text } from "../src/ui/Text";
-import { openWebPage } from "../src/services/open";
+import { AccountDetails } from "../src/screens/AccountDetails";
 
 /**
  * A student's own record, and the contact details they may change: the
@@ -47,21 +47,7 @@ export default function ProfileScreen() {
     if (data && !form) setForm(data.profile.editable);
   }, [data, form]);
 
-  if (!isMember) {
-    return (
-      <Screen scroll>
-        <Heading>Your profile</Heading>
-        <Body muted>Your profile is kept up to date on the association&apos;s website.</Body>
-        <Button
-          label="Open my profile"
-          variant="outline"
-          onPress={() =>
-            openWebPage(identity?.audience === "PATRON" ? "/patrons/dashboard/account" : "/alumni/profile", "My profile")
-          }
-        />
-      </Screen>
-    );
-  }
+  if (!isMember) return <AccountDetails />;
   if (loading) {
     return (
       <Screen>

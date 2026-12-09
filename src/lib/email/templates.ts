@@ -269,6 +269,30 @@ export function passwordResetEmail(params: { firstName: string; resetUrl: string
   };
 }
 
+/** The code the app asks for when somebody has forgotten their password. */
+export function appPasswordResetCodeEmail(params: { firstName: string; code: string; portals: string[]; minutes: number; brand: EmailBrand }) {
+  const { firstName, code, portals, minutes, brand } = params;
+  const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
+  const which =
+    portals.length > 1
+      ? `It sets the same new password for each of your accounts: ${portals.map(e).join(", ").replace(/, ([^,]*)$/, " and $1")}.`
+      : `It sets a new password for your ${e(portals[0] ?? "account")}.`;
+  return {
+    subject: `${spaced} is your password reset code`,
+    html: baseLayout(
+      `
+      <p>Dear ${e(firstName)},</p>
+      <p>We received a request in the ${e(brand.siteTitle)} app to reset your password. Enter this code in the app:</p>
+      <p style="margin:22px 0;font-size:30px;font-weight:700;letter-spacing:6px;color:${BRAND_COLOR};text-align:center;">${e(spaced)}</p>
+      <p>${which} The code works for ${minutes} minutes, and only once.</p>
+      <p style="margin-top:18px;color:#5b6b7c;font-size:13px;">If you did not ask for this, no action is required — your password stays as it is. Never share this code with anyone; the association will never ask you for it.</p>
+      ${closing(brand)}
+    `,
+      brand,
+    ),
+  };
+}
+
 export function adminNewApplicationNotificationEmail(params: {
   applicantName: string;
   indexNumber: string;

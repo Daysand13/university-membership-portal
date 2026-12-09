@@ -1,4 +1,5 @@
-import { FlatList, Linking, RefreshControl } from "react-native";
+import { FlatList, RefreshControl } from "react-native";
+import { openFile } from "../src/services/files";
 import { useApi } from "../src/data/useApi";
 import type { LibraryDocument, Paged } from "../src/api/types";
 import { makeStyles, useTheme } from "../src/a11y/preferences";
@@ -62,7 +63,7 @@ export default function LibraryScreen() {
         renderItem={({ item }) =>
           item.fileUrl ? (
             <Card
-              onPress={() => void Linking.openURL(item.fileUrl as string)}
+              onPress={() => void openFile("library-document", item.id, item.title)}
               accessibilityLabel={`${item.title}, ${sizeLabel(item.fileSize)}.`}
               accessibilityHint="Opens the document"
             >

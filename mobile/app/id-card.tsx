@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, View } from "react-native";
 import { api, OfflineError } from "../src/api/client";
@@ -7,7 +8,6 @@ import { useAuth } from "../src/auth/AuthContext";
 import { makeStyles } from "../src/a11y/preferences";
 import { Badge, Body, Button, Card, Empty, Heading, Loading, Problem, Screen, SectionLabel } from "../src/ui/components";
 import { Text } from "../src/ui/Text";
-import { openWebPage } from "../src/services/open";
 import { spacing } from "../src/theme";
 
 /**
@@ -97,7 +97,7 @@ export default function IdCardScreen() {
           </Text>
         </Card>
         {notice.status === "dues_unpaid" && (
-          <Button label="Pay dues" onPress={() => openWebPage("/membership/dashboard/dues", "Pay dues")} />
+          <Button label="Pay dues" onPress={() => router.push("/dues")} />
         )}
       </Screen>
     );

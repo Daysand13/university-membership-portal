@@ -10,11 +10,9 @@ import { useApi, useRefreshOnReturn } from "../../src/data/useApi";
 import type { Announcement, DuesSummary, EventSummary, NewsSummary, Paged, Team } from "../../src/api/types";
 import { HeroPortalSwitch } from "../../src/ui/PortalSwitch";
 import { hrefFor, quickActionsFor } from "../../src/services/catalog";
-import { openWebPage } from "../../src/services/open";
 import {
   Avatar,
   DateBlock,
-  IconBubble,
   ListGroup,
   ListRow,
   PersonTile,
@@ -34,9 +32,11 @@ import { radius, spacing } from "../../src/theme";
 /**
  * The dashboard: what somebody opens the app for.
  *
- * Who they are and where they stand (the navy hero), the eight things they
+ * Who they are and where they stand (the navy hero), the nine things they
  * do most (the tiles), then what's happening - events, news, and what the
- * association has sent. Everything else is one tap away in Services.
+ * association has sent. Each thing has one way in from here: the tiles
+ * aren't repeated as hero buttons or a row of numbers, and Services is in
+ * the tab bar, so it isn't repeated at the foot either.
  *
  * It is one long scroll with headings, so TalkBack can jump section to
  * section, and nothing scrolls sideways.
@@ -72,20 +72,6 @@ const useStyles = makeStyles((t) => ({
   name: { fontSize: t.type.title, fontWeight: "800", color: t.colours.onHeader, lineHeight: t.type.title * 1.25 },
   role: { fontSize: t.type.small, color: t.colours.onHeader, opacity: 0.92, lineHeight: t.type.small * 1.45 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  heroButtons: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  heroButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: t.colours.gold,
-  },
-  heroButtonGhost: { backgroundColor: "rgba(255, 255, 255, 0.12)", borderWidth: 1.5, borderColor: "rgba(255, 255, 255, 0.6)" },
-  heroButtonPressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-  heroButtonText: { fontSize: t.type.body, fontWeight: "800", color: t.colours.onGold },
-  heroButtonTextGhost: { color: t.colours.onHeader },
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, marginTop: -(spacing.xxl + spacing.sm) },
   panel: {
     backgroundColor: t.colours.surface,
@@ -96,26 +82,8 @@ const useStyles = makeStyles((t) => ({
     gap: spacing.sm,
     ...t.shadow.card,
   },
-  panelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.xs },
+  panelHeader: { flexDirection: "row", alignItems: "center", minHeight: 40, paddingHorizontal: spacing.xs },
   panelTitle: { fontSize: t.type.subheading, fontWeight: "800", color: t.colours.heading },
-  allLink: { minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.sm },
-  allLinkText: { fontSize: t.type.small, fontWeight: "700", color: t.colours.accentText },
-  stats: { flexDirection: "row", gap: spacing.md, flexWrap: "wrap" },
-  stat: {
-    flexGrow: 1,
-    flexBasis: 150,
-    backgroundColor: t.colours.surface,
-    borderRadius: radius.lg,
-    borderWidth: t.border,
-    borderColor: t.colours.line,
-    padding: spacing.md,
-    gap: spacing.xs,
-    ...t.shadow.card,
-  },
-  statPressed: { backgroundColor: t.colours.surfacePressed },
-  statLabel: { fontSize: t.type.small, color: t.colours.muted, fontWeight: "600" },
-  statValue: { fontSize: t.type.heading, fontWeight: "800", color: t.colours.heading },
-  statNote: { fontSize: t.type.tiny + 1, color: t.colours.muted },
   alert: {
     flexDirection: "row",
     gap: spacing.md,
@@ -133,20 +101,6 @@ const useStyles = makeStyles((t) => ({
   newsMeta: { fontSize: t.type.small, color: t.colours.muted },
   newsExcerpt: { fontSize: t.type.body, color: t.colours.ink, lineHeight: t.type.body * 1.5 },
   quiet: { fontSize: t.type.small, color: t.colours.muted, paddingHorizontal: spacing.xs, lineHeight: t.type.small * 1.5 },
-  servicesButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: t.colours.button,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    marginTop: spacing.md,
-    ...t.shadow.raised,
-  },
-  servicesButtonPressed: { backgroundColor: t.colours.buttonPressed },
-  servicesText: { flex: 1, gap: 2 },
-  servicesTitle: { fontSize: t.type.subheading, fontWeight: "800", color: t.colours.onButton },
-  servicesBody: { fontSize: t.type.small, color: t.colours.onButton, opacity: 0.92 },
 }));
 
 function greeting(now = new Date()): string {
@@ -154,33 +108,6 @@ function greeting(now = new Date()): string {
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function HeroButton({ label, icon, onPress, ghost = false }: { label: string; icon: IconName; onPress: () => void; ghost?: boolean }) {
-  const styles = useStyles();
-  const { colours } = useTheme();
-  return (
-    <Touchable
-      label={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.heroButton, ghost && styles.heroButtonGhost, pressed && styles.heroButtonPressed]}
-    >
-      <Ionicons name={icon} size={18} color={ghost ? colours.onHeader : colours.onGold} accessibilityElementsHidden importantForAccessibility="no" />
-      <Text style={[styles.heroButtonText, ghost && styles.heroButtonTextGhost]}>{label}</Text>
-    </Touchable>
-  );
-}
-
-function Stat({ label, value, note, onPress }: { label: string; value: string; note?: string; onPress: () => void }) {
-  const styles = useStyles();
-  const spoken = [label, value, note].filter(Boolean).join(". ");
-  return (
-    <Touchable label={spoken} onPress={onPress} style={({ pressed }) => [styles.stat, pressed && styles.statPressed]}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
-      {note ? <Text style={styles.statNote}>{note}</Text> : null}
-    </Touchable>
-  );
 }
 
 /**
@@ -267,23 +194,6 @@ function Dashboard() {
             {me?.audience === "ALUMNI" && me.profile.willingToMentor && <StatusPill label="Mentor" tone="good" icon="people" />}
           </View>
 
-          <View style={styles.heroButtons}>
-            {audience === "MEMBER" && <HeroButton label="My ID card" icon="card" onPress={() => router.push("/id-card")} />}
-            {audience === "MEMBER" && duesPaid === false && (
-              <HeroButton label="Pay dues" icon="cash" ghost onPress={() => openWebPage("/membership/dashboard/dues", "Pay dues")} />
-            )}
-            {audience === "MEMBER" && duesPaid !== false && (
-              <HeroButton label="My profile" icon="person" ghost onPress={() => router.push("/profile")} />
-            )}
-            {audience === "ALUMNI" && <HeroButton label="Mentorship" icon="chatbubbles" onPress={() => router.push("/mentorship")} />}
-            {audience === "ALUMNI" && (
-              <HeroButton label="My profile" icon="person" ghost onPress={() => openWebPage("/alumni/profile", "My profile")} />
-            )}
-            {audience === "PATRON" && <HeroButton label="Messages" icon="chatbubbles" onPress={() => router.push("/messages")} />}
-            {audience === "PATRON" && (
-              <HeroButton label="Patron portal" icon="grid" ghost onPress={() => openWebPage("/patrons/dashboard", "Patron dashboard")} />
-            )}
-          </View>
 
           <HeroPortalSwitch />
         </LinearGradient>
@@ -294,9 +204,6 @@ function Dashboard() {
               <Text accessibilityRole="header" style={styles.panelTitle}>
                 Quick actions
               </Text>
-              <Touchable label="All services" onPress={() => router.push("/services")} hitSlop={8} style={styles.allLink}>
-                <Text style={styles.allLinkText}>All services</Text>
-              </Touchable>
             </View>
             <TileGrid>
               {quick.map((service) => (
@@ -317,7 +224,7 @@ function Dashboard() {
             <Touchable
               label="Set your own password. You're still using the one you were given."
               hint="Opens Change password"
-              onPress={() => openWebPage("/membership/dashboard/change-password", "Change password")}
+              onPress={() => router.push("/account/password")}
               style={styles.alert}
             >
               <Ionicons name="key" size={24} color={theme.colours.warning} accessibilityElementsHidden importantForAccessibility="no" />
@@ -328,28 +235,6 @@ function Dashboard() {
             </Touchable>
           )}
 
-          <View style={styles.stats}>
-            {isMember && (
-              <Stat
-                label={dues.data ? `Dues ${dues.data.academicYear}` : "Dues"}
-                value={dues.data ? (dues.data.paid ? "Paid" : "Not paid") : "…"}
-                note={dues.data && !dues.data.paid ? dues.data.fee.amountLabel : undefined}
-                onPress={() => router.push("/dues")}
-              />
-            )}
-            <Stat
-              label="Events coming up"
-              value={events.data ? String(events.data.total) : "…"}
-              onPress={() => router.push("/events")}
-            />
-            {!isMember && (
-              <Stat
-                label="Announcements"
-                value={notices.data ? String(notices.data.announcements.length) : "…"}
-                onPress={() => router.push("/announcements")}
-              />
-            )}
-          </View>
 
           <SectionHeader title="Coming up" action="See all" onAction={() => router.push("/events")} />
           {events.loading && !events.data ? (
@@ -449,18 +334,6 @@ function Dashboard() {
             </>
           )}
 
-          <Touchable
-            label="Everything the association offers. Every service, in one place."
-            onPress={() => router.push("/services")}
-            style={({ pressed }) => [styles.servicesButton, pressed && styles.servicesButtonPressed]}
-          >
-            <IconBubble name="apps" tone="orange" size={48} />
-            <View style={styles.servicesText}>
-              <Text style={styles.servicesTitle}>Everything the association offers</Text>
-              <Text style={styles.servicesBody}>Every service, in one place.</Text>
-            </View>
-            <Ionicons name="arrow-forward" size={22} color={theme.colours.onButton} accessibilityElementsHidden importantForAccessibility="no" />
-          </Touchable>
         </View>
       </ScrollView>
     </ReadableScreen>

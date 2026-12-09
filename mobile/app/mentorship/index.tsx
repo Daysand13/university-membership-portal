@@ -1,12 +1,11 @@
 import { View } from "react-native";
 import { router } from "expo-router";
-import { useApi } from "../../src/data/useApi";
+import { useApi, useRefreshOnReturn } from "../../src/data/useApi";
 import { useAuth } from "../../src/auth/AuthContext";
 import type { MentorshipList } from "../../src/api/types";
 import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Button, Card, Empty, Heading, Loading, Problem, Screen } from "../../src/ui/components";
 import { Text } from "../../src/ui/Text";
-import { openWebPage } from "../../src/services/open";
 import { Avatar } from "../../src/ui/kit";
 import { spacing } from "../../src/theme";
 
@@ -43,6 +42,7 @@ export default function MentorshipListScreen() {
   const { identity } = useAuth();
   const allowed = identity?.audience === "MEMBER" || identity?.audience === "ALUMNI";
   const { data, error, loading, refresh } = useApi<MentorshipList>("/mentorship", { enabled: allowed });
+  useRefreshOnReturn(refresh);
 
   if (!allowed) {
     return (
@@ -71,24 +71,31 @@ export default function MentorshipListScreen() {
     <Screen scroll>
       <Heading>{student ? "Your mentors" : "Your students"}</Heading>
 
+      {student ? (
+        <Button
+          label={data.mentorships.length === 0 ? "Find a mentor" : "Find another mentor"}
+          variant={data.mentorships.length === 0 ? "primary" : "outline"}
+          onPress={() => router.push("/mentors")}
+          accessibilityHint="Read about graduates who mentor, and ask one"
+        />
+      ) : (
+        <Button
+          label="My mentoring settings"
+          variant="outline"
+          onPress={() => router.push("/mentoring")}
+          accessibilityHint="Whether you take students, how many, and when you're free"
+        />
+      )}
+
       {data.mentorships.length === 0 ? (
-        <>
-          <Empty
-            title={student ? "No mentor yet" : "No students yet"}
-            description={
-              student
-                ? "Ask a graduate to mentor you from Find a mentor, where you can read about each of them."
-                : "When a student asks you to mentor them, it appears here."
-            }
-          />
-          {student && (
-            <Button
-              label="Find a mentor"
-              variant="outline"
-              onPress={() => openWebPage("/membership/dashboard/mentorship", "Find a mentor")}
-            />
-          )}
-        </>
+        <Empty
+          title={student ? "No mentor yet" : "No students yet"}
+          description={
+            student
+              ? "Find a mentor lets you read about each graduate who mentors, and ask one."
+              : "When a student asks you to mentor them, the request appears here for you to answer."
+          }
+        />
       ) : (
         data.mentorships.map((item) => {
           const parts = [
@@ -123,20 +130,6 @@ export default function MentorshipListScreen() {
         })
       )}
 
-      {data.mentorships.length > 0 &&
-        (student ? (
-          <Button
-            label="Find another mentor"
-            variant="outline"
-            onPress={() => openWebPage("/membership/dashboard/mentorship", "Find a mentor")}
-          />
-        ) : (
-          <Button
-            label="Requests from students"
-            variant="outline"
-            onPress={() => openWebPage("/alumni/mentorship", "Mentoring requests")}
-          />
-        ))}
     </Screen>
   );
 }

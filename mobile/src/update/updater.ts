@@ -38,6 +38,7 @@ export async function checkForUpdate(): Promise<UpdateVerdict> {
 }
 
 export type DownloadProgress = (fractionDone: number) => void;
+export type DownloadPhase = "downloading" | "checking" | "installing";
 
 export class UpdateError extends Error {}
 
@@ -51,6 +52,7 @@ export class UpdateError extends Error {}
 export async function downloadUpdate(
   release: ReleaseManifest,
   onProgress?: DownloadProgress,
+  onPhase?: (phase: DownloadPhase) => void,
 ): Promise<string> {
   const target = new File(new Directory(Paths.cache), `assn-${release.version}-${release.buildNumber}.apk`);
 
@@ -68,6 +70,7 @@ export async function downloadUpdate(
   const downloaded = await task.downloadAsync();
   if (!downloaded?.uri) throw new UpdateError("The download didn't finish. Please try again.");
 
+  onPhase?.("checking");
   const actual = await createHash(downloaded.uri);
   if (actual.toLowerCase() !== release.sha256.toLowerCase()) {
     // Not "probably corrupt" — discarded either way, because from here

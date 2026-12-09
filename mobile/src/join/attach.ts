@@ -21,7 +21,7 @@ import { COMPRESS_STEPS, fitWithin, formatBytes, isImage, mimeFromName } from ".
  */
 
 /** "evidence" is a photo, document or voice note for a barrier report, sent while signed in. */
-export type AttachKind = "passport" | "medical" | "evidence";
+export type AttachKind = "passport" | "medical" | "evidence" | "document";
 
 export interface Attached {
   /** Empty when the server has storage switched off (local development). */
@@ -51,12 +51,27 @@ const LIMITS: Record<AttachKind, { bytes: number; maxSide: number; target: numbe
   medical: { bytes: 5 * 1024 * 1024, maxSide: 2000, target: 2.5 * 1024 * 1024 },
   // The website's limit for barrier evidence; a photo is still made smaller.
   evidence: { bytes: 20 * 1024 * 1024, maxSide: 2000, target: 3 * 1024 * 1024 },
+  // A patron's document for the executive.
+  document: { bytes: 20 * 1024 * 1024, maxSide: 2400, target: 4 * 1024 * 1024 },
 };
 
 const MEDICAL_TYPES = [
   "application/pdf",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/jpeg",
+  "image/png",
+];
+
+/** What a patron can share with the executive: a PDF, Word, Excel or PowerPoint file, or a photo. */
+const DOCUMENT_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "image/jpeg",
   "image/png",
 ];
@@ -107,7 +122,14 @@ async function send(kind: AttachKind, file: Picked, onProgress?: (fraction: numb
   // An application's files are asked for before anybody has an account;
   // evidence for a report is asked for by the signed-in student.
   const ticket =
-    kind === "evidence"
+    kind === "document"
+      ? await api.post<{ mode: "upload"; uploadUrl: string; token: string } | { mode: "skip" }>("/patron/upload", {
+          kind: "patron-document",
+          filename: file.name,
+          mimeType: file.mimeType,
+          fileSize: file.bytes,
+        })
+      : kind === "evidence"
       ? await api.post<{ mode: "upload"; uploadUrl: string; token: string } | { mode: "skip" }>("/barrier-reports/upload", {
           kind: "barrier-evidence",
           filename: file.name,
@@ -214,7 +236,7 @@ export async function attachFromPhotos(kind: AttachKind, onProgress?: (fraction:
 /** A saved document — a PDF or Word file, or a scan. */
 export async function attachDocument(kind: AttachKind, onProgress?: (fraction: number) => void): Promise<Attached | null> {
   const result = await DocumentPicker.getDocumentAsync({
-    type: kind === "evidence" ? EVIDENCE_TYPES : MEDICAL_TYPES,
+    type: kind === "evidence" ? EVIDENCE_TYPES : kind === "document" ? DOCUMENT_TYPES : MEDICAL_TYPES,
     copyToCacheDirectory: true,
     multiple: false,
   });

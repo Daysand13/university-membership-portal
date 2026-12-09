@@ -1,48 +1,73 @@
 /**
- * Where a link from the website lands in the app.
+ * Where a notification - or a link to one of the association's own pages -
+ * takes somebody in the app.
  *
- * Notifications and emails name website paths. Some of those are screens
- * the app has; the rest are not, and sending the router to a path it has
- * no screen for shows a dead "page not found". So each path is either
- * turned into the app's own screen or opened as the website's page inside
- * the app, signed in (app/web.tsx) - never dropped.
- *
- * Calls are always the website's page: the meeting runs there.
+ * Every website page has a screen of its own in the app now, so this
+ * always answers with an app screen. A path it doesn't know lands on the
+ * dashboard rather than anywhere outside the app.
  */
 
-export type Destination = { kind: "app"; route: string } | { kind: "web"; path: string };
+const ID = "([A-Za-z0-9_-]+)";
 
-const MENTORSHIP = /^\/(?:membership\/dashboard|alumni)\/mentorship\/([A-Za-z0-9_-]+)(\/call)?\/?$/;
-const SAME_IN_APP = /^\/(news|events)\/([A-Za-z0-9_-]+)\/?$/;
+const RULES: [RegExp, (m: RegExpExecArray) => string][] = [
+  [new RegExp(`^/(news|events)/${ID}$`), (m) => `/${m[1]}/${m[2]}`],
+  [/^\/(news|events)$/, (m) => `/${m[1]}`],
+  [/^\/(?:membership\/dashboard|alumni|patrons\/dashboard)\/events$/, () => "/events"],
 
-export function destinationFor(path: string): Destination {
-  const clean = path.split(/[?#]/)[0];
+  [new RegExp(`^/(?:membership/dashboard|alumni)/mentorship/${ID}/call(?:/${ID})?$`), (m) => `/call/${m[1]}`],
+  [new RegExp(`^/(?:membership/dashboard|alumni)/mentorship/${ID}$`), (m) => `/mentorship/${m[1]}`],
+  [/^\/(?:membership\/dashboard|alumni)\/mentorship$/, () => "/mentorship"],
 
-  const same = SAME_IN_APP.exec(clean);
-  if (same) return { kind: "app", route: `/${same[1]}/${same[2]}` };
+  [/^\/(?:membership\/dashboard|alumni)\/announcements$/, () => "/announcements"],
+  [/^\/membership\/dashboard\/dues$/, () => "/dues"],
+  [/^\/membership\/dashboard\/profile$/, () => "/profile"],
+  [/^\/membership\/dashboard\/id-card$/, () => "/id-card"],
+  [/^\/membership\/dashboard\/support(?:\/.*)?$/, () => "/support"],
+  [/^\/membership\/dashboard\/rights\/new$/, () => "/barrier-reports/new"],
+  [/^\/membership\/dashboard\/rights(?:\/.*)?$/, () => "/barrier-reports"],
+  [/^\/membership\/dashboard\/elections(?:\/.*)?$/, () => "/nomination"],
+  [/^\/elections$/, () => "/elections"],
+  [/^\/membership\/dashboard\/change-password$/, () => "/account/password"],
+  [/^\/membership\/dashboard\/academic$/, () => "/academic"],
+  [/^\/membership\/dashboard\/study-groups$/, () => "/study-groups"],
+  [/^\/(?:membership\/dashboard|alumni)\/cv(?:\/paid)?$/, () => "/cv"],
+  [new RegExp(`^/(?:membership/dashboard|alumni)/letters/${ID}(?:/paid)?$`), (m) => `/letters/${m[1]}`],
+  [/^\/(?:membership\/dashboard|alumni)\/letters$/, () => "/letters"],
 
-  const mentorship = MENTORSHIP.exec(clean);
-  if (mentorship) {
-    return mentorship[2] ? { kind: "web", path } : { kind: "app", route: `/mentorship/${mentorship[1]}` };
+  [/^\/alumni\/opportunities$/, () => "/opportunities"],
+  [/^\/alumni\/directory$/, () => "/directory"],
+  [/^\/alumni\/profile$/, () => "/account/details"],
+  [/^\/alumni\/career$/, () => "/account/details"],
+  [/^\/alumni\/records$/, () => "/records"],
+  [/^\/alumni\/further-studies$/, () => "/further-studies"],
+  [/^\/alumni\/giving$/, () => "/give"],
+  [/^\/alumni\/advocacy$/, () => "/advocacy"],
+
+  [new RegExp(`^/patrons/dashboard/messages/${ID}$`), (m) => `/messages/${m[1]}`],
+  [/^\/patrons\/dashboard\/messages$/, () => "/messages"],
+  [new RegExp(`^/patrons/dashboard/advocacy/issues/${ID}$`), (m) => `/advocacy/${m[1]}`],
+  [/^\/patrons\/dashboard\/advocacy(?:\/.*)?$/, () => "/advocacy"],
+  [/^\/patrons\/dashboard\/documents$/, () => "/patron/documents"],
+  [/^\/patrons\/dashboard\/finances$/, () => "/patron/finances"],
+  [/^\/patrons\/dashboard\/membership$/, () => "/patron/insights"],
+  [/^\/patrons\/dashboard\/account$/, () => "/account/details"],
+  [/^\/patrons\/dashboard\/search$/, () => "/search"],
+
+  [/^\/library$/, () => "/library"],
+  [/^\/about$/, () => "/about"],
+  [/^\/contact$/, () => "/contact"],
+  [/^\/allies$/, () => "/allies"],
+  [/^\/(?:tech-tutorials|assistive-technology)$/, () => "/tech"],
+  [/^\/donate$/, () => "/give"],
+  [/^\/patrons$/, () => "/executive"],
+  [/^\/search$/, () => "/search"],
+];
+
+export function destinationFor(path: string): string {
+  const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  for (const [pattern, to] of RULES) {
+    const match = pattern.exec(clean);
+    if (match) return to(match);
   }
-  if (/^\/(?:membership\/dashboard|alumni)\/mentorship\/?$/.test(clean)) return { kind: "app", route: "/mentorship" };
-  if (/^\/membership\/dashboard\/announcements\/?$/.test(clean) || /^\/alumni\/announcements\/?$/.test(clean)) {
-    return { kind: "app", route: "/announcements" };
-  }
-  if (/^\/membership\/dashboard\/dues\/?$/.test(clean)) return { kind: "app", route: "/dues" };
-  // The app's profile screen is a student's; a graduate's is the website's page.
-  if (/^\/membership\/dashboard\/profile\/?$/.test(clean)) return { kind: "app", route: "/profile" };
-  if (/^\/membership\/dashboard\/id-card\/?$/.test(clean)) return { kind: "app", route: "/id-card" };
-  if (/^\/membership\/dashboard\/support(?:\/.*)?$/.test(clean)) return { kind: "app", route: "/support" };
-  if (/^\/membership\/dashboard\/rights\/new\/?$/.test(clean)) return { kind: "app", route: "/barrier-reports/new" };
-  if (/^\/membership\/dashboard\/rights(?:\/.*)?$/.test(clean)) return { kind: "app", route: "/barrier-reports" };
-  if (/^\/(?:membership\/dashboard\/)?elections\/?$/.test(clean)) return { kind: "app", route: "/elections" };
-  if (/^\/alumni\/opportunities\/?$/.test(clean)) return { kind: "app", route: "/opportunities" };
-  if (/^\/alumni\/directory\/?$/.test(clean)) return { kind: "app", route: "/directory" };
-  if (/^\/library\/?$/.test(clean)) return { kind: "app", route: "/library" };
-  const thread = /^\/patrons\/dashboard\/messages\/([A-Za-z0-9_-]+)\/?$/.exec(clean);
-  if (thread) return { kind: "app", route: `/messages/${thread[1]}` };
-  if (/^\/patrons\/dashboard\/messages\/?$/.test(clean)) return { kind: "app", route: "/messages" };
-
-  return { kind: "web", path };
+  return "/";
 }

@@ -16,10 +16,10 @@ import { radius, spacing } from "../../src/theme";
  * Everything the association offers this person, in one place.
  *
  * Grouped as tiles by what it's for, with a search over names, descriptions
- * and the other words people use ("momo", "resume", "transcript"). A tile
- * opens the app's own screen where there is one and the website's page,
- * inside the app and signed in, where there isn't, so nothing on the
- * website is out of reach.
+ * and the other words people use ("momo", "resume", "transcript"). Every
+ * tile opens one of the app's own screens. The same search also looks
+ * through what the association has published - news, events, the library
+ * - one tap further.
  */
 
 type InputInstance = React.ComponentRef<typeof TextInput>;
@@ -108,8 +108,17 @@ export default function ServicesScreen() {
             <Text accessibilityRole="alert" style={styles.count}>
               {results.length === 0 ? "No services match." : `${results.length} ${results.length === 1 ? "service matches" : "services match"}.`}
             </Text>
+            <ListGroup>
+              <ListRow
+                icon="search"
+                tone="teal"
+                title={`Search news, events and documents for "${query.trim()}"`}
+                subtitle={identity.audience === "PATRON" ? "And your patrons' portal" : undefined}
+                onPress={() => router.push({ pathname: "/search", params: { q: query.trim() } } as never)}
+              />
+            </ListGroup>
             {results.length === 0 ? (
-              <Empty title="Nothing matches that" description="Try another word, such as dues, CV, mentor or letter." />
+              <Empty title="No services match" description="Try another word, such as dues, CV, mentor or letter." />
             ) : (
               <ListGroup>
                 {results.map((service) => (

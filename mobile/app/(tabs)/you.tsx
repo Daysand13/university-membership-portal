@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Linking, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import * as Application from "expo-application";
 import { useAuth } from "../../src/auth/AuthContext";
@@ -7,9 +7,6 @@ import { registerForPush, updatePushPreferences } from "../../src/push/register"
 import { makeStyles } from "../../src/a11y/preferences";
 import { ReadableScreen } from "../../src/a11y/reading";
 import { DisplaySheet, SwitchRow } from "../../src/a11y/A11yControls";
-import { openWebPage } from "../../src/services/open";
-import { api } from "../../src/api/client";
-import { PortalList } from "../../src/ui/PortalSwitch";
 import { Avatar, HeroCard, ListGroup, ListRow, SectionHeader, StatusPill } from "../../src/ui/kit";
 import { Button, Card, Loading } from "../../src/ui/components";
 import { Text } from "../../src/ui/Text";
@@ -17,8 +14,9 @@ import { SITE_URL, ENVIRONMENT, IS_PRODUCTION } from "../../src/config";
 import { spacing } from "../../src/theme";
 
 /**
- * The person's own corner: their card, their account, how the app looks
- * and sounds, what it notifies them about, and the way out.
+ * The person's own corner: their details and password, how the app looks
+ * and sounds, what it notifies them about, and the way out. (Switching
+ * portal is on the dashboard, where it shows whose portal is open.)
  *
  * Display settings are also in the header of every screen, but somebody
  * looking for them comes here, so they are here too. Notifications next,
@@ -79,19 +77,6 @@ export default function YouScreen() {
   const audience = identity.audience;
   const email = me?.profile.email;
   const photoUrl = me && "photoUrl" in me.profile ? me.profile.photoUrl : null;
-  const hasOtherPortals = (me?.portals?.length ?? 0) > 1;
-
-  // The website in the phone's own browser, already signed in, through the
-  // same one-time pass the pages inside the app use.
-  const openSiteInBrowser = async () => {
-    try {
-      const home = audience === "MEMBER" ? "/membership/dashboard" : audience === "ALUMNI" ? "/alumni/dashboard" : "/patrons/dashboard";
-      const reply = await api.post<{ url: string }>("/web-session", { path: home });
-      await Linking.openURL(reply.url);
-    } catch (err) {
-      Alert.alert("Couldn't open the website", err instanceof Error ? err.message : "Please try again.");
-    }
-  };
 
   return (
     <ReadableScreen>
@@ -110,60 +95,17 @@ export default function YouScreen() {
           <StatusPill label={identity.label} tone="gold" icon="shield-checkmark" />
         </HeroCard>
 
-        {hasOtherPortals && (
-          <>
-            <SectionHeader title="Your portals" />
-            <PortalList />
-          </>
-        )}
 
         <SectionHeader title="Your account" />
         <ListGroup>
-          {audience === "MEMBER" && (
-            <ListRow icon="person-circle" tone="purple" title="My profile" subtitle="Your record and contact details" onPress={() => router.push("/profile")} />
-          )}
-          {audience === "MEMBER" && (
-            <ListRow icon="card" tone="blue" title="ID card" subtitle="Works with no signal" onPress={() => router.push("/id-card")} />
-          )}
-          {audience === "MEMBER" && (
-            <ListRow icon="wallet" tone="green" title="Dues" subtitle="This year's dues and receipts" onPress={() => router.push("/dues")} />
-          )}
-          {audience === "MEMBER" && (
-            <ListRow
-              icon="key"
-              tone="orange"
-              title="Change password"
-              onPress={() => openWebPage("/membership/dashboard/change-password", "Change password")}
-            />
-          )}
-          {audience === "ALUMNI" && (
-            <ListRow
-              icon="person-circle"
-              tone="purple"
-              title="My profile"
-              subtitle="Your details, work and directory listing"
-              onPress={() => openWebPage("/alumni/profile", "My profile")}
-            />
-          )}
-          {audience === "ALUMNI" && (
-            <ListRow
-              icon="key"
-              tone="orange"
-              title="Change password"
-              subtitle="On your profile page"
-              onPress={() => openWebPage("/alumni/profile", "My profile")}
-            />
-          )}
-          {audience === "PATRON" && (
-            <ListRow
-              icon="person-circle"
-              tone="purple"
-              title="My account"
-              subtitle="Your details as a patron"
-              onPress={() => openWebPage("/patrons/dashboard/account", "My account")}
-            />
-          )}
-          <ListRow icon="megaphone" tone="rose" title="Announcements" onPress={() => router.push("/announcements")} />
+          <ListRow
+            icon="person-circle"
+            tone="purple"
+            title="My details"
+            subtitle={audience === "MEMBER" ? "Your record and contact details" : audience === "ALUMNI" ? "Your details, your work and the directory" : "Your details as a patron"}
+            onPress={() => router.push("/profile")}
+          />
+          <ListRow icon="key" tone="orange" title="Change password" onPress={() => router.push("/account/password")} />
         </ListGroup>
 
         <SectionHeader title="Display and reading" />
@@ -172,14 +114,8 @@ export default function YouScreen() {
             icon="text"
             tone="teal"
             title="Display settings"
-            subtitle="Text size, high contrast and dark mode"
+            subtitle="Text size, high contrast and dark mode. Read Aloud is the speaker button at the top of every screen."
             onPress={() => setDisplayOpen(true)}
-          />
-          <ListRow
-            icon="volume-high"
-            tone="purple"
-            title="Read Aloud"
-            subtitle="The speaker button at the top of every screen reads it to you. Press it again to stop."
           />
         </ListGroup>
         <DisplaySheet open={displayOpen} onClose={() => setDisplayOpen(false)} />
@@ -195,19 +131,6 @@ export default function YouScreen() {
             onChange={toggle(setAnnouncements, "announcements")}
           />
         </Card>
-
-        <SectionHeader title="Help" />
-        <ListGroup>
-          <ListRow icon="call" tone="green" title="Contact the association" onPress={() => openWebPage("/contact", "Contact us")} />
-          <ListRow icon="information-circle" tone="blue" title="About ASSN" onPress={() => openWebPage("/about", "About ASSN")} />
-          <ListRow
-            icon="globe"
-            tone="teal"
-            title="Open the website in your browser"
-            subtitle="Already signed in"
-            onPress={() => void openSiteInBrowser()}
-          />
-        </ListGroup>
 
         <Button label="Sign out" variant="outline" onPress={() => void signOut()} />
 

@@ -117,7 +117,7 @@ export default function OpportunitiesScreen() {
               <Button
                 label="Apply on their website"
                 accessibilityHint="Opens the application page in your browser."
-                onPress={() => openLink(o.applyUrl!, "Apply")}
+                onPress={() => openLink(o.applyUrl!)}
               />
             )}
             {o.applyEmail && (

@@ -1,4 +1,5 @@
 import { File } from "expo-file-system";
+import { nativeSha256 } from "../../modules/file-hash";
 import { Sha256 } from "./sha256";
 
 /**
@@ -12,6 +13,15 @@ import { Sha256 } from "./sha256";
  * and a phone with 2GB of RAM should not hold it all at once to check it.
  */
 export async function createHash(uri: string): Promise<string> {
+  // Android's own SHA-256 first: a second or so, where this JavaScript one
+  // kept people waiting at 100% for a long while on a 100 MB download.
+  try {
+    const fast = await nativeSha256(uri);
+    if (fast) return fast;
+  } catch {
+    // Fall through to the slow, sure way.
+  }
+
   const file = new File(uri);
   const hash = new Sha256();
 

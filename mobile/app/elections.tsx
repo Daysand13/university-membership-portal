@@ -1,7 +1,9 @@
+import { router } from "expo-router";
 import { useApi } from "../src/data/useApi";
+import { useAuth } from "../src/auth/AuthContext";
 import type { ElectionView } from "../src/api/types";
 import { makeStyles } from "../src/a11y/preferences";
-import { Badge, Card, Empty, Heading, Loading, Problem, Screen } from "../src/ui/components";
+import { Badge, Button, Card, Empty, Heading, Loading, Problem, Screen } from "../src/ui/components";
 import { Text } from "../src/ui/Text";
 import { spacing } from "../src/theme";
 import { View } from "react-native";
@@ -38,6 +40,7 @@ const useStyles = makeStyles((t) => ({
 export default function ElectionsScreen() {
   const styles = useStyles();
   const { data, error, loading, refresh } = useApi<ElectionView>("/elections", { cacheKey: "elections" });
+  const { identity } = useAuth();
 
   if (loading) {
     return (
@@ -78,6 +81,15 @@ export default function ElectionsScreen() {
         )}
         <Text style={styles.notice}>{data.votingNotice}</Text>
       </Card>
+
+      {identity?.audience === "MEMBER" && election.phase === "SCHEDULED" && (
+        <Button
+          label="Stand for election"
+          variant="outline"
+          onPress={() => router.push("/nomination")}
+          accessibilityHint="Buy a nomination form and send your manifesto"
+        />
+      )}
 
       <Heading level={2}>Candidates</Heading>
       {election.candidates.length === 0 ? (

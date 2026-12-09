@@ -5,6 +5,7 @@ import { checkRateLimit, clientIpFrom } from "@/lib/rate-limit";
 import { requestPasswordReset } from "@/lib/services/membership-service";
 import { requestAlumniPasswordReset } from "@/lib/services/alumni-service";
 import { requestPatronPasswordReset } from "@/lib/services/patron-service";
+import { requestAppPasswordReset } from "@/lib/services/app-password-reset-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,12 +13,12 @@ export const dynamic = "force-dynamic";
 /**
  * "I've forgotten my password", from the app.
  *
- * The app signs everybody in through one screen, so this does too: the
- * email goes to each of the three portals' own reset services, and any
- * account with that address gets the same email the website sends, with a
- * link to set a new password on the website. The answer is the same
- * whether or not an account exists, so it can't be used to find out who
- * is registered.
+ * From app 1.7.0 ({ via: "code" }) this emails a six-digit code which
+ * the app takes with the new password (./reset), so it all happens in the
+ * app; see app-password-reset-service. Older apps get what they always
+ * got: each portal's own email, with a link to set the password on the
+ * website. Either way the answer is the same whether or not an account
+ * exists, so it can't be used to find out who is registered.
  *
  * The rate limits share their keys with the website's forms, so asking
  * from the app can't be used to get round them.
@@ -28,12 +29,13 @@ const schema = z.object({
     (value) => (typeof value === "string" ? value.trim().toLowerCase() : ""),
     z.string().min(1, "Enter your email address").email("Enter a valid email address"),
   ),
+  via: z.enum(["code", "link"]).optional().default("link"),
 });
 
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return appFieldErrors(parsed.error.flatten().fieldErrors);
-  const { email } = parsed.data;
+  const { email, via } = parsed.data;
 
   const ip = clientIpFrom(request.headers);
   const [ipLimit, member, alumni, patron] = await Promise.all([
@@ -43,6 +45,20 @@ export async function POST(request: NextRequest) {
     checkRateLimit(`patron-reset:email:${email}`, { max: 3, windowSeconds: 3600 }),
   ]);
   if (!ipLimit.allowed) return appError("Too many attempts. Please wait a few minutes and try again.", 429, "rate_limited");
+
+  if (via === "code") {
+    const byEmail = await checkRateLimit(`app-reset-code:email:${email}`, { max: 3, windowSeconds: 900 });
+    if (byEmail.allowed) {
+      try {
+        await requestAppPasswordReset(email);
+      } catch (err) {
+        console.error("[app-forgot-password]", err);
+      }
+    }
+    return appJson({
+      message: "If that address belongs to an account, we've emailed it a 6-digit code. Enter it below with your new password.",
+    });
+  }
 
   const site = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const results = await Promise.allSettled([

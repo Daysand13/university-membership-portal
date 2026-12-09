@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { useApi } from "../../src/data/useApi";
+import { router, useLocalSearchParams } from "expo-router";
+import { useApi, useRefreshOnReturn } from "../../src/data/useApi";
 import { api, ApiError } from "../../src/api/client";
 import type { MentorshipDetail } from "../../src/api/types";
 import { makeStyles } from "../../src/a11y/preferences";
 import { Badge, Body, Button, Card, Heading, Loading, Problem, Screen, SectionLabel } from "../../src/ui/components";
 import { DateField, FormAlert, SelectField, TextField } from "../../src/ui/form";
 import { Text } from "../../src/ui/Text";
-import { openWebPage } from "../../src/services/open";
+import { confirmFirst, useSend } from "../../src/ui/loaded";
 import { Avatar } from "../../src/ui/kit";
 import { spacing } from "../../src/theme";
 
@@ -33,8 +33,9 @@ const MINUTES = ["00", "15", "30", "45"].map((m) => ({ value: m, label: m === "0
  *
  * Messages read as a list in order, each saying who wrote it and when, so
  * TalkBack reads a conversation rather than a scatter of bubbles. Calls
- * open on the website, where the meeting runs — with voice only as an
- * option and nothing recorded — and the other side is told you're calling.
+ * run in the app's own call screen - voice only as an option, nothing
+ * recorded - and the other side is told you're calling. A mentor answers
+ * a student's request here too.
  */
 
 const useStyles = makeStyles((t) => ({
@@ -53,6 +54,11 @@ export default function MentorshipScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, loading, refresh } = useApi<MentorshipDetail>(`/mentorship/${id}`);
+  useRefreshOnReturn(refresh);
+  const change = useSend();
+  const [answer, setAnswer] = useState<"ACCEPT" | "DECLINE" | null>(null);
+  const [goals, setGoals] = useState("");
+  const [declineReason, setDeclineReason] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -85,6 +91,13 @@ export default function MentorshipScreen() {
   const active = data.status === "ACTIVE";
   const firstName = data.otherName.split(" ")[0];
   const upcoming = data.sessions.filter((s) => s.status === "SCHEDULED");
+  const mentor = data.side === "mentor";
+
+  const act = async (body: Record<string, unknown>) => {
+    const reply = await change.send<{ message: string }>(`/mentorship/${id}`, body);
+    if (reply) await refresh();
+    return reply;
+  };
 
   const send = async () => {
     if (sending) return;
@@ -140,6 +153,55 @@ export default function MentorshipScreen() {
         </View>
         {data.goals ? <Body muted>Working on: {data.goals}</Body> : null}
 
+        {data.status === "REQUESTED" && !mentor && (
+          <Card>
+            <Text style={styles.body}>You&apos;ve asked {firstName} to mentor you. You&apos;ll be told here and by email when they answer.</Text>
+          </Card>
+        )}
+
+        {data.status === "REQUESTED" && mentor && (
+          <Card>
+            <SectionLabel>{firstName} would like you to mentor them</SectionLabel>
+            {data.requestNote ? <Text style={styles.body}>{data.requestNote}</Text> : null}
+            {answer === null && (
+              <>
+                <Button label="Accept" onPress={() => setAnswer("ACCEPT")} />
+                <Button label="Decline" variant="outline" onPress={() => setAnswer("DECLINE")} />
+              </>
+            )}
+            {answer === "ACCEPT" && (
+              <>
+                <TextField
+                  label="What you'll work on together (optional)"
+                  hint={`${firstName} sees this at the top of your conversation.`}
+                  value={goals}
+                  onChange={setGoals}
+                  multiline
+                  error={change.errors.goals}
+                />
+                <FormAlert message={change.problem} />
+                <Button label={`Accept ${firstName}`} busy={change.busy} onPress={() => void act({ action: "respond", decision: "ACCEPT", goals })} />
+                <Button label="Cancel" variant="outline" onPress={() => setAnswer(null)} />
+              </>
+            )}
+            {answer === "DECLINE" && (
+              <>
+                <TextField
+                  label="A kind word on why (optional)"
+                  hint={`${firstName} is told by email.`}
+                  value={declineReason}
+                  onChange={setDeclineReason}
+                  multiline
+                  error={change.errors.declineReason}
+                />
+                <FormAlert message={change.problem} />
+                <Button label="Decline the request" variant="danger" busy={change.busy} onPress={() => void act({ action: "respond", decision: "DECLINE", declineReason })} />
+                <Button label="Cancel" variant="outline" onPress={() => setAnswer(null)} />
+              </>
+            )}
+          </Card>
+        )}
+
         {active && (
           <Card>
             <View style={styles.callBox}>
@@ -156,7 +218,7 @@ export default function MentorshipScreen() {
               <Button
                 label={data.otherIsInCall ? "Join the call" : `Call ${firstName}`}
                 accessibilityHint="Opens the call here in the app."
-                onPress={() => openWebPage(data.callPath, "Call")}
+                onPress={() => router.push(`/call/${id}`)}
               />
             </View>
           </Card>
@@ -201,19 +263,34 @@ export default function MentorshipScreen() {
             )}
             <Button label="Send" busy={sending} disabled={draft.trim().length === 0} onPress={() => void send()} />
           </>
-        ) : (
+        ) : data.status === "REQUESTED" ? null : (
           <Body muted>This mentorship has ended, so the conversation is closed.</Body>
         )}
 
         {upcoming.length > 0 && (
           <>
             <SectionLabel>Booked sessions</SectionLabel>
-            {upcoming.map((session) => (
-              <Card key={session.id}>
-                <Text style={styles.body}>{when.format(new Date(session.scheduledFor))}</Text>
-                {session.topic ? <Text style={styles.muted}>{session.topic}</Text> : null}
-              </Card>
-            ))}
+            {upcoming.map((session) => {
+              const past = new Date(session.scheduledFor).getTime() < Date.now();
+              return (
+                <Card key={session.id}>
+                  <Text style={styles.body}>{when.format(new Date(session.scheduledFor))}</Text>
+                  {session.topic ? <Text style={styles.muted}>{session.topic}</Text> : null}
+                  {mentor && past && (
+                    <Button label="Mark as held" variant="outline" onPress={() => void act({ action: "session", sessionId: session.id, status: "COMPLETED" })} />
+                  )}
+                  <Button
+                    label="Cancel this session"
+                    variant="outline"
+                    onPress={() =>
+                      confirmFirst("Cancel this session?", `${firstName} will be told.`, "Cancel it", () =>
+                        void act({ action: "session", sessionId: session.id, status: "CANCELLED" }),
+                      )
+                    }
+                  />
+                </Card>
+              );
+            })}
           </>
         )}
 
@@ -247,6 +324,22 @@ export default function MentorshipScreen() {
             {data.calls.some((c) => c.live) && <Badge label="A call is going on" tone="warn" />}
           </>
         )}
+
+        {active && (
+          <Button
+            label="End this mentorship"
+            variant="danger"
+            onPress={() =>
+              confirmFirst(
+                "End this mentorship?",
+                `The conversation with ${firstName} closes, and you can't message or call each other here any more.`,
+                "End it",
+                () => void act({ action: "end" }),
+              )
+            }
+          />
+        )}
+        {!answer && <FormAlert message={change.problem} />}
       </Screen>
     </KeyboardAvoidingView>
   );

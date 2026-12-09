@@ -280,8 +280,8 @@ export interface MentorshipDetail {
   sessions: { id: string; scheduledFor: string; topic: string | null; status: "SCHEDULED" | "COMPLETED" | "CANCELLED" }[];
   calls: { id: string; mine: boolean; withVideo: boolean; startedAt: string; live: boolean; length: string }[];
   otherIsInCall: boolean;
-  /** The call page on the website, where the meeting runs. */
-  callPath: string;
+  /** What the student wrote when they asked. */
+  requestNote?: string | null;
 }
 
 // ---------------------------------------------------------------------------

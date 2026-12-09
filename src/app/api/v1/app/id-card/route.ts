@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   if (!(await hasPaidDuesForYear(member.id, academicYear))) {
     return appJson({
       status: "dues_unpaid",
-      message: `Your ID card is issued once your ${academicYear} dues are paid. You can pay on the website, or at the association's office.`,
+      message: `Your ID card is issued once your ${academicYear} dues are paid. Pay them under Dues in the app, or at the association's office.`,
     });
   }
 
